@@ -30,16 +30,16 @@
         {
             this.components = new System.ComponentModel.Container();
             this.pnlToolbar = new System.Windows.Forms.Panel();
-            this.pnlFilter = new System.Windows.Forms.Panel();
-            this.dgvComputers = new System.Windows.Forms.DataGridView();
-            this.txtSearch = new System.Windows.Forms.TextBox();
-            this.cboFilter = new System.Windows.Forms.ComboBox();
-            this.timerRefresh = new System.Windows.Forms.Timer(this.components);
-            this.btnAdd = new System.Windows.Forms.Button();
-            this.btnEdit = new System.Windows.Forms.Button();
-            this.btnOpen = new System.Windows.Forms.Button();
-            this.btnClose = new System.Windows.Forms.Button();
             this.btnMaintain = new System.Windows.Forms.Button();
+            this.btnClose = new System.Windows.Forms.Button();
+            this.btnOpen = new System.Windows.Forms.Button();
+            this.btnEdit = new System.Windows.Forms.Button();
+            this.btnAdd = new System.Windows.Forms.Button();
+            this.pnlFilter = new System.Windows.Forms.Panel();
+            this.cboFilter = new System.Windows.Forms.ComboBox();
+            this.txtSearch = new System.Windows.Forms.TextBox();
+            this.dgvComputers = new System.Windows.Forms.DataGridView();
+            this.timerRefresh = new System.Windows.Forms.Timer(this.components);
             this.pnlToolbar.SuspendLayout();
             this.pnlFilter.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dgvComputers)).BeginInit();
@@ -58,6 +58,57 @@
             this.pnlToolbar.Size = new System.Drawing.Size(800, 44);
             this.pnlToolbar.TabIndex = 0;
             // 
+            // btnMaintain
+            // 
+            this.btnMaintain.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.btnMaintain.Location = new System.Drawing.Point(637, 8);
+            this.btnMaintain.Name = "btnMaintain";
+            this.btnMaintain.Size = new System.Drawing.Size(100, 30);
+            this.btnMaintain.TabIndex = 4;
+            this.btnMaintain.Text = "⚙ Bảo trì";
+            this.btnMaintain.UseVisualStyleBackColor = true;
+            // 
+            // btnClose
+            // 
+            this.btnClose.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.btnClose.Location = new System.Drawing.Point(501, 7);
+            this.btnClose.Name = "btnClose";
+            this.btnClose.Size = new System.Drawing.Size(100, 30);
+            this.btnClose.TabIndex = 3;
+            this.btnClose.Text = "■ Kết thúc";
+            this.btnClose.UseVisualStyleBackColor = true;
+            this.btnClose.Click += new System.EventHandler(this.btnClose_Click);
+            // 
+            // btnOpen
+            // 
+            this.btnOpen.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.btnOpen.Location = new System.Drawing.Point(351, 7);
+            this.btnOpen.Name = "btnOpen";
+            this.btnOpen.Size = new System.Drawing.Size(100, 30);
+            this.btnOpen.TabIndex = 2;
+            this.btnOpen.Text = "▶ Mở phiên";
+            this.btnOpen.UseVisualStyleBackColor = true;
+            // 
+            // btnEdit
+            // 
+            this.btnEdit.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.btnEdit.Location = new System.Drawing.Point(194, 7);
+            this.btnEdit.Name = "btnEdit";
+            this.btnEdit.Size = new System.Drawing.Size(97, 30);
+            this.btnEdit.TabIndex = 1;
+            this.btnEdit.Text = "✎ Sửa";
+            this.btnEdit.UseVisualStyleBackColor = true;
+            // 
+            // btnAdd
+            // 
+            this.btnAdd.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.btnAdd.Location = new System.Drawing.Point(49, 8);
+            this.btnAdd.Name = "btnAdd";
+            this.btnAdd.Size = new System.Drawing.Size(103, 30);
+            this.btnAdd.TabIndex = 0;
+            this.btnAdd.Text = "+ Thêm máy";
+            this.btnAdd.UseVisualStyleBackColor = true;
+            // 
             // pnlFilter
             // 
             this.pnlFilter.Controls.Add(this.cboFilter);
@@ -67,6 +118,21 @@
             this.pnlFilter.Name = "pnlFilter";
             this.pnlFilter.Size = new System.Drawing.Size(800, 36);
             this.pnlFilter.TabIndex = 1;
+            // 
+            // cboFilter
+            // 
+            this.cboFilter.FormattingEnabled = true;
+            this.cboFilter.Location = new System.Drawing.Point(667, 6);
+            this.cboFilter.Name = "cboFilter";
+            this.cboFilter.Size = new System.Drawing.Size(121, 21);
+            this.cboFilter.TabIndex = 1;
+            // 
+            // txtSearch
+            // 
+            this.txtSearch.Location = new System.Drawing.Point(558, 6);
+            this.txtSearch.Name = "txtSearch";
+            this.txtSearch.Size = new System.Drawing.Size(100, 20);
+            this.txtSearch.TabIndex = 0;
             // 
             // dgvComputers
             // 
@@ -83,75 +149,9 @@
             this.dgvComputers.Size = new System.Drawing.Size(800, 370);
             this.dgvComputers.TabIndex = 2;
             // 
-            // txtSearch
-            // 
-            this.txtSearch.Location = new System.Drawing.Point(558, 6);
-            this.txtSearch.Name = "txtSearch";
-            this.txtSearch.Size = new System.Drawing.Size(100, 20);
-            this.txtSearch.TabIndex = 0;
-            // 
-            // cboFilter
-            // 
-            this.cboFilter.FormattingEnabled = true;
-            this.cboFilter.Location = new System.Drawing.Point(667, 6);
-            this.cboFilter.Name = "cboFilter";
-            this.cboFilter.Size = new System.Drawing.Size(121, 21);
-            this.cboFilter.TabIndex = 1;
-            // 
             // timerRefresh
             // 
             this.timerRefresh.Interval = 1000;
-            // 
-            // btnAdd
-            // 
-            this.btnAdd.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.btnAdd.Location = new System.Drawing.Point(49, 8);
-            this.btnAdd.Name = "btnAdd";
-            this.btnAdd.Size = new System.Drawing.Size(100, 30);
-            this.btnAdd.TabIndex = 0;
-            this.btnAdd.Text = "+ Thêm máy";
-            this.btnAdd.UseVisualStyleBackColor = true;
-            // 
-            // btnEdit
-            // 
-            this.btnEdit.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.btnEdit.Location = new System.Drawing.Point(194, 7);
-            this.btnEdit.Name = "btnEdit";
-            this.btnEdit.Size = new System.Drawing.Size(100, 30);
-            this.btnEdit.TabIndex = 1;
-            this.btnEdit.Text = "✎ Sửa";
-            this.btnEdit.UseVisualStyleBackColor = true;
-            // 
-            // btnOpen
-            // 
-            this.btnOpen.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.btnOpen.Location = new System.Drawing.Point(351, 7);
-            this.btnOpen.Name = "btnOpen";
-            this.btnOpen.Size = new System.Drawing.Size(100, 30);
-            this.btnOpen.TabIndex = 2;
-            this.btnOpen.Text = "▶ Mở phiên";
-            this.btnOpen.UseVisualStyleBackColor = true;
-            // 
-            // btnClose
-            // 
-            this.btnClose.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.btnClose.Location = new System.Drawing.Point(501, 7);
-            this.btnClose.Name = "btnClose";
-            this.btnClose.Size = new System.Drawing.Size(100, 30);
-            this.btnClose.TabIndex = 3;
-            this.btnClose.Text = "■ Kết thúc";
-            this.btnClose.UseVisualStyleBackColor = true;
-            this.btnClose.Click += new System.EventHandler(this.btnClose_Click);
-            // 
-            // btnMaintain
-            // 
-            this.btnMaintain.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.btnMaintain.Location = new System.Drawing.Point(637, 8);
-            this.btnMaintain.Name = "btnMaintain";
-            this.btnMaintain.Size = new System.Drawing.Size(100, 30);
-            this.btnMaintain.TabIndex = 4;
-            this.btnMaintain.Text = "⚙ Bảo trì";
-            this.btnMaintain.UseVisualStyleBackColor = true;
             // 
             // frmComputers
             // 

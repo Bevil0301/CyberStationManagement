@@ -47,6 +47,7 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="BLL\CustomerBLL.cs" />
     <Compile Include="DAL\ComputerDAL.cs" />
     <Compile Include="DAL\DatabaseHelper.cs" />
     <Compile Include="DAL\SessionDAL.cs" />
@@ -86,7 +87,11 @@
     <Compile Include="frmOpenSession.Designer.cs">
       <DependentUpon>frmOpenSession.cs</DependentUpon>
     </Compile>
+    <Compile Include="Interfaces\ICustomerDAL.cs" />
+    <Compile Include="Interfaces\IProductDAL.cs" />
     <Compile Include="Models\Computer.cs" />
+    <Compile Include="Models\Customer.cs" />
+    <Compile Include="Models\Product.cs" />
     <Compile Include="Models\Session.cs" />
     <Compile Include="Models\User.cs" />
     <Compile Include="Program.cs" />
@@ -140,9 +145,7 @@
   <ItemGroup>
     <None Include="Resources\Film Tuning GIF by Club do Auto.gif" />
   </ItemGroup>
-  <ItemGroup>
-    <Folder Include="BLL\" />
-  </ItemGroup>
+  <ItemGroup />
   <ItemGroup>
     <None Include="Resources\backgroundprj.jpg" />
   </ItemGroup>
