@@ -1,0 +1,102 @@
+﻿using System.Windows.Forms;
+using CyberStationManagement.DAL;
+using CyberStationManagement.Models;
+
+namespace CyberStationManagement.Forms
+{
+    public partial class frmAddEditComputer : Form
+    {
+        private readonly Computer _pc;
+
+        public frmAddEditComputer(Computer pc)
+        {
+            InitializeComponent();
+            _pc = pc;
+
+            cboArea.Items.AddRange(new object[] { "VIP", "Gaming", "Thuong" });
+            cboArea.SelectedIndex = 0;
+
+            if (_pc != null)
+            {
+                this.Text = "Sửa thông tin máy";
+                txtCode.Text = _pc.ComputerCode;
+                txtCode.Enabled = false;
+                cboArea.Text = _pc.AreaName;
+                txtPrice.Text = _pc.PricePerHour.ToString();
+                txtCPU.Text = _pc.CPU;
+                txtRAM.Text = _pc.RAM;
+                txtGPU.Text = _pc.GPU;
+                txtNote.Text = _pc.Note;
+            }
+            else
+            {
+                this.Text = "Thêm máy tính mới";
+            }
+        }
+
+        private void btnSave_Click(object sender, System.EventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(txtCode.Text) ||
+                string.IsNullOrWhiteSpace(txtPrice.Text))
+            {
+                MessageBox.Show("Vui lòng nhập Mã máy và Giá/giờ!",
+                    "Thiếu thông tin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            decimal price;
+            if (!decimal.TryParse(txtPrice.Text, out price) || price <= 0)
+            {
+                MessageBox.Show("Giá/giờ không hợp lệ!", "Lỗi",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            var computer = new Computer
+            {
+                ComputerID = _pc != null ? _pc.ComputerID : 0,
+                ComputerCode = txtCode.Text.Trim().ToUpper(),
+                AreaName = cboArea.Text,
+                PricePerHour = price,
+                CPU = txtCPU.Text.Trim(),
+                RAM = txtRAM.Text.Trim(),
+                GPU = txtGPU.Text.Trim(),
+                Note = txtNote.Text.Trim()
+            };
+
+            bool ok = _pc == null
+                ? ComputerDAL.Add(computer)
+                : ComputerDAL.Update(computer);
+
+            if (ok)
+            {
+                MessageBox.Show(_pc == null ? "Thêm máy thành công!"
+                                            : "Cập nhật thành công!",
+                    "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                this.DialogResult = DialogResult.OK;
+                this.Close();
+            }
+            else
+            {
+                MessageBox.Show("Có lỗi xảy ra, vui lòng thử lại!", "Lỗi",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void btnCancel_Click(object sender, System.EventArgs e)
+        {
+            this.DialogResult = DialogResult.Cancel;
+            this.Close();
+        }
+
+        private void frmAddEditComputer_Load(object sender, System.EventArgs e)
+        {
+
+        }
+
+        private void label1_Click(object sender, System.EventArgs e)
+        {
+
+        }
+    }
+}
