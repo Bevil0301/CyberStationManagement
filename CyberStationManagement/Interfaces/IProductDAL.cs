@@ -12,5 +12,6 @@ namespace CyberStationManagement.Interfaces
         bool Update(Product p);
         bool Delete(int productID);
         bool UpdateStock(int productID, int quantity); // trừ tồn kho khi bán
+        int CreateOrder(int? sessionID, int? customerID, int? staffID, List<(int productID, int qty, decimal unitPrice)> items, decimal discount, string paymentMethod);
     }
 }

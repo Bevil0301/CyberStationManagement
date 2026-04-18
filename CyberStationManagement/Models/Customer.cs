@@ -12,6 +12,9 @@ namespace CyberStationManagement.Models
         public int LoyaltyPoints { get; set; }
         public string MembershipLevel { get; set; }
         public DateTime RegisteredAt { get; set; }
+        public string Username { get; set; } 
+        public bool IsActive { get; set; }   
+        public bool IsLocked { get; set; }
 
         // Join từ Users — tiện hiển thị
         public string FullName { get; set; }

@@ -8,7 +8,7 @@ namespace CyberStationManagement.DAL
     public class SessionDAL
     {
         // Lấy tất cả session đang Active (để hiển thị timer)
-        public static List<Session> GetActiveSessions()
+        public List<Session> GetActiveSessions()
         {
             string sql = @"
                 SELECT s.*, c.ComputerCode,
@@ -26,7 +26,7 @@ namespace CyberStationManagement.DAL
         }
 
         // Mở phiên mới
-        public static int OpenSession(int computerId, int? customerId,
+        public int OpenSession(int computerId, int? customerId,
                                       int? staffId, decimal pricePerHour)
         {
             string sql = @"
@@ -45,7 +45,7 @@ namespace CyberStationManagement.DAL
         }
 
         // Kết thúc phiên — tính tiền, cập nhật trạng thái
-        public static bool CloseSession(int sessionId, decimal finalAmount,
+        public bool CloseSession(int sessionId, decimal finalAmount,
                                         string paymentMethod)
         {
             string sql = @"
@@ -65,7 +65,7 @@ namespace CyberStationManagement.DAL
         }
 
         // Lấy tổng tiền đồ ăn của 1 session
-        public static decimal GetFoodTotal(int sessionId)
+        public decimal GetFoodTotal(int sessionId)
         {
             string sql = @"
                 SELECT ISNULL(SUM(od.Subtotal), 0)

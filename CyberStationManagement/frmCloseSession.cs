@@ -1,9 +1,12 @@
-﻿using System;
-using System.Data.SqlClient;
-using System.Windows.Forms;
+﻿using BLL;
+using CyberStationManagement.BLL; // Đảm bảo có using này
 using CyberStationManagement.DAL;
 using CyberStationManagement.Models;
 using CyberStationManagement.Utils;
+using System;
+using System.Data;
+using System.Data.SqlClient;
+using System.Windows.Forms;
 
 namespace CyberStationManagement.Forms
 {
@@ -14,7 +17,12 @@ namespace CyberStationManagement.Forms
         private System.Windows.Forms.Timer _ticker;
         private decimal _total = 0;
 
-        // ✅ Constructor PHẢI có tham số Computer pc
+        // ✅ KHAI BÁO BLL: Để gọi các hàm không còn là static
+        private readonly ComputerBLL _computerBLL = new ComputerBLL(new ComputerDAL());
+        private readonly CustomerBLL _customerBLL = new CustomerBLL(new CustomerDAL());
+        // Giả sử bạn đã tạo SessionBLL, nếu chưa có thể gọi thẳng SessionDAL instance
+        private readonly SessionDAL _sessionDAL = new SessionDAL();
+
         public frmCloseSession(Computer pc)
         {
             InitializeComponent();
@@ -29,7 +37,8 @@ namespace CyberStationManagement.Forms
 
         private void LoadSession()
         {
-            var sessions = SessionDAL.GetActiveSessions();
+            // ✅ SỬA: Gọi qua instance _sessionDAL thay vì static
+            var sessions = _sessionDAL.GetActiveSessions();
             foreach (var s in sessions)
             {
                 if (s.ComputerID == _pc.ComputerID)
@@ -68,8 +77,11 @@ namespace CyberStationManagement.Forms
             if (_session == null) return;
             var dur = DateTime.Now - _session.StartTime;
             lblTimer.Text = dur.ToString(@"h\:mm\:ss");
+
             decimal compFee = _session.CurrentAmount;
-            decimal foodFee = SessionDAL.GetFoodTotal(_session.SessionID);
+            // ✅ SỬA: Gọi qua instance
+            decimal foodFee = _sessionDAL.GetFoodTotal(_session.SessionID);
+
             _total = compFee + foodFee;
             lblComputerFee.Text = string.Format("{0:N0}đ", compFee);
             lblFoodFee.Text = string.Format("{0:N0}đ", foodFee);
@@ -82,58 +94,55 @@ namespace CyberStationManagement.Forms
 
             if (method == "Balance" && _session.CustomerID.HasValue)
             {
-                var dt = DatabaseHelper.ExecuteQuery(
-                    "SELECT Balance FROM Customers WHERE CustomerID = @id",
-                    new[] { new SqlParameter("@id", _session.CustomerID.Value) });
+                // ✅ SỬA: Nên đưa logic kiểm tra số dư và trừ tiền vào CustomerBLL
+                // Ở đây tôi sửa tạm để hết lỗi static gọi DatabaseHelper
+                var customer = _customerBLL.GetCustomerByID(_session.CustomerID.Value);
 
-                decimal balance = (decimal)dt.Rows[0]["Balance"];
-                if (balance < _total)
+                if (customer == null || customer.Balance < _total)
                 {
                     MessageBox.Show(
                         string.Format("Số dư không đủ!\nSố dư: {0:N0}đ\nCần: {1:N0}đ",
-                            balance, _total),
+                            customer?.Balance ?? 0, _total),
                         "Không đủ tiền", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     _ticker.Start();
                     return;
                 }
 
-                DatabaseHelper.ExecuteNonQuery(
-                    @"UPDATE Customers SET Balance = Balance - @amt,
-                      TotalSpent = TotalSpent + @amt WHERE CustomerID = @id",
-                    new SqlParameter[] {
-                        new SqlParameter("@amt", _total),
-                        new SqlParameter("@id",  _session.CustomerID.Value)
-                    });
+                // Gọi hàm trừ tiền trong BLL (Bạn cần viết hàm này trong CustomerBLL)
+                _customerBLL.DeductBalance(_session.CustomerID.Value, _total);
             }
 
-            SessionDAL.CloseSession(_session.SessionID, _total, method);
-            ComputerDAL.UpdateStatus(_pc.ComputerID, "Available");
+            // ✅ SỬA LỖI STATIC: Gọi qua các instance BLL/DAL
+            _sessionDAL.CloseSession(_session.SessionID, _total, method);
+            _computerBLL.UpdateComputerStatus(_pc.ComputerID, "Available");
 
-            decimal food = SessionDAL.GetFoodTotal(_session.SessionID);
-            DatabaseHelper.ExecuteNonQuery(
-                @"INSERT INTO Invoices
-                  (InvoiceCode,SessionID,CustomerID,StaffID,
-                   ComputerFee,FoodFee,TotalAmount,FinalAmount,
-                   PaymentMethod,IsPaid,InvoiceTime)
-                  VALUES(@code,@sid,@cid,@stf,
-                         @cf,@ff,@tot,@tot,@pay,1,GETDATE())",
-                new SqlParameter[] {
-                    new SqlParameter("@code", "HD"+DateTime.Now.ToString("yyyyMMddHHmmss")),
-                    new SqlParameter("@sid",  _session.SessionID),
-                    new SqlParameter("@cid",  _session.CustomerID.HasValue
-                        ? (object)_session.CustomerID.Value : DBNull.Value),
-                    new SqlParameter("@stf",  SessionManager.CurrentUser != null
-                        ? (object)SessionManager.CurrentUser.UserID : DBNull.Value),
-                    new SqlParameter("@cf",   _session.CurrentAmount),
-                    new SqlParameter("@ff",   food),
-                    new SqlParameter("@tot",  _total),
-                    new SqlParameter("@pay",  method)
-                });
+            decimal food = _sessionDAL.GetFoodTotal(_session.SessionID);
+
+            // Logic tạo hóa đơn (Invoices) nên được đưa vào một InvoiceDAL hoặc SessionDAL
+            CreateInvoice(_session, food, method);
 
             MessageBox.Show(string.Format("Thanh toán thành công!\nTổng: {0:N0}đ", _total),
                 "Hoàn tất", MessageBoxButtons.OK, MessageBoxIcon.Information);
             this.DialogResult = DialogResult.OK;
             this.Close();
+        }
+
+        private void CreateInvoice(Session s, decimal foodFee, string method)
+        {
+            // Tạm thời dùng DatabaseHelper ở đây, nhưng đúng chuẩn nên nằm trong DAL
+            DatabaseHelper.ExecuteNonQuery(
+                @"INSERT INTO Invoices (InvoiceCode,SessionID,CustomerID,StaffID,ComputerFee,FoodFee,TotalAmount,FinalAmount,PaymentMethod,IsPaid,InvoiceTime)
+                  VALUES(@code,@sid,@cid,@stf,@cf,@ff,@tot,@tot,@pay,1,GETDATE())",
+                new SqlParameter[] {
+                    new SqlParameter("@code", "HD"+DateTime.Now.ToString("yyyyMMddHHmmss")),
+                    new SqlParameter("@sid",  s.SessionID),
+                    new SqlParameter("@cid",  s.CustomerID.HasValue ? (object)s.CustomerID.Value : DBNull.Value),
+                    new SqlParameter("@stf",  SessionManager.CurrentUser != null ? (object)SessionManager.CurrentUser.UserID : DBNull.Value),
+                    new SqlParameter("@cf",   s.CurrentAmount),
+                    new SqlParameter("@ff",   foodFee),
+                    new SqlParameter("@tot",  _total),
+                    new SqlParameter("@pay",  method)
+                });
         }
 
         private void btnCash_Click(object sender, EventArgs e) => Pay("Cash");

@@ -5,7 +5,7 @@ namespace CyberStationManagement.DAL
 {
     public class UserDAL
     {
-        public static User Login(string username, string passwordHash)
+        public User Login(string username, string passwordHash)
         {
             string sql = @"SELECT UserID, Username, FullName, Email, PhoneNumber,
                                   Role, IsActive, IsLocked, FailedLoginCount
@@ -34,7 +34,7 @@ namespace CyberStationManagement.DAL
             };
         }
 
-        public static void UpdateFailedLogin(int userId, int count)
+        public void UpdateFailedLogin(int userId, int count)
         {
             string sql = "UPDATE Users SET FailedLoginCount = @c WHERE UserID = @id";
             DatabaseHelper.ExecuteNonQuery(sql, new SqlParameter[]

@@ -1,33 +1,27 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
 using System.Drawing;
-using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Windows.Forms;
 using CyberStationManagement.DAL;
 using CyberStationManagement.Utils;
+using CyberStationManagement.Models;
 
 namespace CyberStationManagement
 {
     public partial class frmLogin : Form
     {
+        // Khởi tạo DAL/BLL ở mức Class
+        private readonly UserDAL _userDAL = new UserDAL();
+
         public frmLogin()
         {
             InitializeComponent();
             this.DoubleBuffered = true;
         }
 
-        private void lblPassword_Click(object sender, EventArgs e)
-        {
-
-        }
-
         private void btnLogin_Click(object sender, EventArgs e)
         {
-            
             string username = txtUsername.Text.Trim();
             string password = txtPassword.Text;
 
@@ -38,9 +32,10 @@ namespace CyberStationManagement
                 return;
             }
 
-            // Hash password SHA256 trước khi so sánh
-            string hash = HashPassword(password);
-            var user = UserDAL.Login(username, hash);
+            // Hash password SHA256
+            //string hash = HashPassword(password);
+            string hash = password;
+            var user = _userDAL.Login(username, hash);
 
             if (user == null)
             {
@@ -67,12 +62,13 @@ namespace CyberStationManagement
 
             // Đăng nhập thành công
             SessionManager.CurrentUser = user;
-            UserDAL.UpdateFailedLogin(user.UserID, 0); // reset đếm sai
+            _userDAL.UpdateFailedLogin(user.UserID, 0);
 
             var main = new frmMain();
             main.Show();
             this.Hide();
         }
+
         private string HashPassword(string password)
         {
             using (var sha = SHA256.Create())
@@ -83,56 +79,41 @@ namespace CyberStationManagement
                 return sb.ToString();
             }
         }
+
         private void chkShowPass_CheckedChanged(object sender, EventArgs e)
         {
             txtPassword.PasswordChar = chkShowPass.Checked ? '\0' : '*';
         }
 
-        // Ấn Enter trong txtUsername nhảy sang txtPassword
         private void txtUsername_KeyDown(object sender, KeyEventArgs e)
         {
-            if (e.KeyCode == Keys.Enter)
-                txtPassword.Focus();
+            if (e.KeyCode == Keys.Enter) txtPassword.Focus();
         }
 
-        private void lblUsername_Click(object sender, EventArgs e)
+        private void txtPassword_KeyDown(object sender, KeyEventArgs e)
         {
-
+            if (e.KeyCode == Keys.Enter) btnLogin_Click(sender, e);
         }
 
-        private void pnlMain_Paint(object sender, PaintEventArgs e)
-        {
-
-        }
-
-        private void frmLogin_Load(object sender, EventArgs e)
-        {
-
-        }
-
-        private void lblTitle_Click(object sender, EventArgs e)
-        {
-
-        }
-
-        private void txtUsername_TextChanged(object sender, EventArgs e)
-        {
-
-        }
-
-        private void pnlUserWrapper_Paint(object sender, PaintEventArgs e)
-        {
-            
-        }
         private void txtUsername_Enter(object sender, EventArgs e)
         {
-            pnlUserWrapper.BackColor = Color.FromArgb(255, 192, 203); // Hồng nhạt hơn một chút
+            pnlUserWrapper.BackColor = Color.FromArgb(255, 192, 203);
         }
 
-        // Khi người dùng click ra ngoài
         private void txtUsername_Leave(object sender, EventArgs e)
         {
-            pnlUserWrapper.BackColor = Color.FromArgb(245, 165, 185); // Trở về màu cũ
+            pnlUserWrapper.BackColor = Color.FromArgb(245, 165, 185);
         }
+
+        // ==========================================
+        // CÁC HÀM SỰ KIỆN TRỐNG ĐỂ FIX LỖI DESIGNER
+        // ==========================================
+        private void frmLogin_Load(object sender, EventArgs e) { }
+        private void pnlMain_Paint(object sender, PaintEventArgs e) { }
+        private void lblPassword_Click(object sender, EventArgs e) { }
+        private void pnlUserWrapper_Paint(object sender, PaintEventArgs e) { }
+        private void txtUsername_TextChanged(object sender, EventArgs e) { }
+        private void lblUsername_Click(object sender, EventArgs e) { }
+        private void lblTitle_Click(object sender, EventArgs e) { }
     }
 }

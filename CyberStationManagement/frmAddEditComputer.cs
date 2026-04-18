@@ -1,16 +1,22 @@
-﻿using System.Windows.Forms;
+﻿using BLL;
+using CyberStationManagement.BLL;
 using CyberStationManagement.DAL;
 using CyberStationManagement.Models;
+using System;
+using System.Windows.Forms;
 
 namespace CyberStationManagement.Forms
 {
     public partial class frmAddEditComputer : Form
     {
         private readonly Computer _pc;
+        private readonly ComputerBLL _computerBLL; // Nhận BLL từ bên ngoài
 
-        public frmAddEditComputer(Computer pc)
+        // Constructor mới nhận BLL và Object Computer
+        public frmAddEditComputer(ComputerBLL bll, Computer pc = null)
         {
             InitializeComponent();
+            _computerBLL = bll;
             _pc = pc;
 
             cboArea.Items.AddRange(new object[] { "VIP", "Gaming", "Thuong" });
@@ -34,21 +40,18 @@ namespace CyberStationManagement.Forms
             }
         }
 
-        private void btnSave_Click(object sender, System.EventArgs e)
+        private void btnSave_Click(object sender, EventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(txtCode.Text) ||
-                string.IsNullOrWhiteSpace(txtPrice.Text))
+            if (string.IsNullOrWhiteSpace(txtCode.Text) || string.IsNullOrWhiteSpace(txtPrice.Text))
             {
-                MessageBox.Show("Vui lòng nhập Mã máy và Giá/giờ!",
-                    "Thiếu thông tin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Vui lòng nhập Mã máy và Giá/giờ!", "Thiếu thông tin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
             decimal price;
             if (!decimal.TryParse(txtPrice.Text, out price) || price <= 0)
             {
-                MessageBox.Show("Giá/giờ không hợp lệ!", "Lỗi",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Giá/giờ không hợp lệ!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
 
@@ -64,39 +67,31 @@ namespace CyberStationManagement.Forms
                 Note = txtNote.Text.Trim()
             };
 
+            // Gọi qua BLL
             bool ok = _pc == null
-                ? ComputerDAL.Add(computer)
-                : ComputerDAL.Update(computer);
+                ? _computerBLL.AddComputer(computer)
+                : _computerBLL.UpdateComputer(computer);
 
             if (ok)
             {
-                MessageBox.Show(_pc == null ? "Thêm máy thành công!"
-                                            : "Cập nhật thành công!",
+                MessageBox.Show(_pc == null ? "Thêm máy thành công!" : "Cập nhật thành công!",
                     "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 this.DialogResult = DialogResult.OK;
                 this.Close();
             }
             else
             {
-                MessageBox.Show("Có lỗi xảy ra, vui lòng thử lại!", "Lỗi",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Có lỗi xảy ra, vui lòng thử lại!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
-        private void btnCancel_Click(object sender, System.EventArgs e)
+        private void btnCancel_Click(object sender, EventArgs e)
         {
             this.DialogResult = DialogResult.Cancel;
             this.Close();
         }
 
-        private void frmAddEditComputer_Load(object sender, System.EventArgs e)
-        {
-
-        }
-
-        private void label1_Click(object sender, System.EventArgs e)
-        {
-
-        }
+        private void frmAddEditComputer_Load(object sender, EventArgs e) { }
+        private void label1_Click(object sender, EventArgs e) { }
     }
 }

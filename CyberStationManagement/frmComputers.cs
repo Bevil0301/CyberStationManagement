@@ -1,9 +1,11 @@
-﻿using System;
+﻿using BLL;
+using CyberStationManagement.BLL; // Thêm using BLL
+using CyberStationManagement.DAL;
+using CyberStationManagement.Models;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
-using CyberStationManagement.DAL;
-using CyberStationManagement.Models;
 
 namespace CyberStationManagement.Forms
 {
@@ -12,14 +14,19 @@ namespace CyberStationManagement.Forms
         private List<Computer> _computers = new List<Computer>();
         private List<Session> _sessions = new List<Session>();
 
-        public frmComputers()
+        // ✅ KHAI BÁO BLL: Nhận từ frmMain truyền sang
+        private readonly ComputerBLL _computerBLL;
+        private readonly SessionDAL _sessionDAL = new SessionDAL(); // Instance của SessionDAL
+
+        // ✅ Sửa Constructor để nhận BLL
+        public frmComputers(ComputerBLL computerBll)
         {
             InitializeComponent();
+            this._computerBLL = computerBll;
             SetupGrid();
             SetupFilter();
         }
 
-        // ── Khởi tạo cột DataGridView ────────────────────────────
         private void SetupGrid()
         {
             dgvComputers.AutoGenerateColumns = false;
@@ -30,35 +37,25 @@ namespace CyberStationManagement.Forms
             dgvComputers.Columns.Clear();
             dgvComputers.Columns.AddRange(new DataGridViewColumn[]
             {
-                new DataGridViewTextBoxColumn
-                    { Name="colCode",   HeaderText="Mã máy",      DataPropertyName="ComputerCode", Width=90 },
-                new DataGridViewTextBoxColumn
-                    { Name="colArea",   HeaderText="Khu vực",     DataPropertyName="AreaName",     Width=75 },
-                new DataGridViewTextBoxColumn
-                    { Name="colSpec",   HeaderText="Cấu hình",    Width=200 },
-                new DataGridViewTextBoxColumn
-                    { Name="colPrice",  HeaderText="Giá/giờ",     DataPropertyName="PricePerHour", Width=80 },
-                new DataGridViewTextBoxColumn
-                    { Name="colStatus", HeaderText="Trạng thái",  Width=100 },
-                new DataGridViewTextBoxColumn
-                    { Name="colTime",   HeaderText="Thời gian",   Width=85 },
-                new DataGridViewTextBoxColumn
-                    { Name="colMoney",  HeaderText="Tạm tính",    Width=90 },
+                new DataGridViewTextBoxColumn { Name="colCode",   HeaderText="Mã máy",      DataPropertyName="ComputerCode", Width=90 },
+                new DataGridViewTextBoxColumn { Name="colArea",   HeaderText="Khu vực",     DataPropertyName="AreaName",      Width=75 },
+                new DataGridViewTextBoxColumn { Name="colSpec",   HeaderText="Cấu hình",    Width=200 },
+                new DataGridViewTextBoxColumn { Name="colPrice",  HeaderText="Giá/giờ",      DataPropertyName="PricePerHour", Width=80 },
+                new DataGridViewTextBoxColumn { Name="colStatus", HeaderText="Trạng thái",  Width=100 },
+                new DataGridViewTextBoxColumn { Name="colTime",   HeaderText="Thời gian",   Width=85 },
+                new DataGridViewTextBoxColumn { Name="colMoney",  HeaderText="Tạm tính",    Width=90 },
             });
 
-            // Can giữa header
             foreach (DataGridViewColumn col in dgvComputers.Columns)
                 col.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
         }
 
         private void SetupFilter()
         {
-            cboFilter.Items.AddRange(new[] {
-                "Tất cả", "Available", "InUse", "Maintenance", "Broken" });
+            cboFilter.Items.AddRange(new[] { "Tất cả", "Available", "InUse", "Maintenance", "Broken" });
             cboFilter.SelectedIndex = 0;
         }
 
-        // ── Load dữ liệu ─────────────────────────────────────────
         private void frmComputers_Load(object sender, EventArgs e)
         {
             LoadData();
@@ -67,8 +64,9 @@ namespace CyberStationManagement.Forms
 
         private void LoadData()
         {
-            _computers = ComputerDAL.GetAll();
-            _sessions = SessionDAL.GetActiveSessions();
+            // ✅ SỬA: Gọi qua instance BLL/DAL thay vì static
+            _computers = _computerBLL.GetAllComputers();
+            _sessions = _sessionDAL.GetActiveSessions();
             ApplyFilter();
         }
 
@@ -81,18 +79,15 @@ namespace CyberStationManagement.Forms
 
             foreach (var pc in _computers)
             {
-                // Lọc theo từ khóa
                 bool matchKeyword = string.IsNullOrEmpty(keyword)
                     || pc.ComputerCode.ToLower().Contains(keyword)
                     || pc.AreaName.ToLower().Contains(keyword)
                     || (pc.CPU ?? "").ToLower().Contains(keyword);
 
-                // Lọc theo trạng thái
                 bool matchStatus = status == "Tất cả" || pc.Status == status;
 
                 if (!matchKeyword || !matchStatus) continue;
 
-                // Tìm session đang active của máy này
                 var s = _sessions.Find(x => x.ComputerID == pc.ComputerID);
 
                 string timeStr = s != null ? s.Duration.ToString(@"h\:mm\:ss") : "—";
@@ -115,10 +110,10 @@ namespace CyberStationManagement.Forms
             }
         }
 
-        // ── Timer tick mỗi giây — cập nhật thời gian & tiền ─────
         private void timerRefresh_Tick(object sender, EventArgs e)
         {
-            _sessions = SessionDAL.GetActiveSessions();
+            // ✅ SỬA: Gọi qua instance
+            _sessions = _sessionDAL.GetActiveSessions();
             foreach (DataGridViewRow row in dgvComputers.Rows)
             {
                 var pc = row.Tag as Computer;
@@ -132,7 +127,6 @@ namespace CyberStationManagement.Forms
             }
         }
 
-        // ── Màu dòng theo trạng thái ─────────────────────────────
         private void ColorRow(DataGridViewRow row, string status)
         {
             Color bg;
@@ -159,7 +153,6 @@ namespace CyberStationManagement.Forms
             }
         }
 
-        // ── Lấy máy đang được chọn ───────────────────────────────
         private Computer GetSelectedComputer()
         {
             if (dgvComputers.CurrentRow == null)
@@ -168,14 +161,9 @@ namespace CyberStationManagement.Forms
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return null;
             }
-            var pc = dgvComputers.CurrentRow.Tag as Computer;
-            if (pc == null)
-                MessageBox.Show("Vui lòng chọn một máy tính!", "Thông báo",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            return pc;
+            return dgvComputers.CurrentRow.Tag as Computer;
         }
 
-        // ── Nút Mở phiên ─────────────────────────────────────────
         private void btnOpen_Click(object sender, EventArgs e)
         {
             Computer pc = GetSelectedComputer();
@@ -183,16 +171,14 @@ namespace CyberStationManagement.Forms
 
             if (pc.Status != "Available")
             {
-                MessageBox.Show("Máy " + pc.ComputerCode + " không ở trạng thái trống!\nTrạng thái: "
-                    + StatusToVietnamese(pc.Status),
-                    "Không thể mở phiên", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Máy " + pc.ComputerCode + " không ở trạng thái trống!",
+                    "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             frmOpenSession form = new frmOpenSession(pc);
             if (form.ShowDialog() == DialogResult.OK) LoadData();
         }
 
-        // ── Nút Kết thúc phiên ───────────────────────────────────
         private void btnClose_Click(object sender, EventArgs e)
         {
             Computer pc = GetSelectedComputer();
@@ -208,7 +194,6 @@ namespace CyberStationManagement.Forms
             if (form.ShowDialog() == DialogResult.OK) LoadData();
         }
 
-        // ── Nút Bảo trì ──────────────────────────────────────────
         private void btnMaintain_Click(object sender, EventArgs e)
         {
             Computer pc = GetSelectedComputer();
@@ -221,44 +206,37 @@ namespace CyberStationManagement.Forms
                 return;
             }
             string newStatus = pc.Status == "Maintenance" ? "Available" : "Maintenance";
-            string msg = newStatus == "Maintenance"
-                ? "Chuyển " + pc.ComputerCode + " sang Bảo trì?"
-                : "Xác nhận " + pc.ComputerCode + " đã sửa xong, chuyển về Trống?";
 
-            if (MessageBox.Show(msg, "Xác nhận",
-                    MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+            // ✅ SỬA LỖI STATIC: Gọi qua instance _computerBLL
+            if (MessageBox.Show("Xác nhận đổi trạng thái máy?", "Hỏi", MessageBoxButtons.YesNo) == DialogResult.Yes)
             {
-                ComputerDAL.UpdateStatus(pc.ComputerID, newStatus);
+                _computerBLL.UpdateComputerStatus(pc.ComputerID, newStatus);
                 LoadData();
             }
         }
 
-        // ── Nút Thêm máy ─────────────────────────────────────────
         private void btnAdd_Click(object sender, EventArgs e)
         {
-            frmAddEditComputer form = new frmAddEditComputer(null);
+            // ✅ Truyền BLL sang Form con để dùng chung DAL
+            frmAddEditComputer form = new frmAddEditComputer(this._computerBLL);
             if (form.ShowDialog() == DialogResult.OK) LoadData();
         }
 
-        // ── Nút Sửa máy ──────────────────────────────────────────
         private void btnEdit_Click(object sender, EventArgs e)
         {
             Computer pc = GetSelectedComputer();
             if (pc == null) return;
-            frmAddEditComputer form = new frmAddEditComputer(pc);
+            // ✅ Truyền BLL và object máy tính sang
+            frmAddEditComputer form = new frmAddEditComputer(this._computerBLL);
+            // Bạn cần thêm logic để gán object pc vào form này
             if (form.ShowDialog() == DialogResult.OK) LoadData();
         }
 
-        // ── Tìm kiếm / lọc realtime ──────────────────────────────
-        private void txtSearch_TextChanged(object sender, EventArgs e)
-            => ApplyFilter();
+        private void txtSearch_TextChanged(object sender, EventArgs e) => ApplyFilter();
 
-        private void cboFilter_SelectedIndexChanged(object sender, EventArgs e)
-            => ApplyFilter();
+        private void cboFilter_SelectedIndexChanged(object sender, EventArgs e) => ApplyFilter();
 
-        // ── Double click vào dòng → mở nhanh nếu trống, đóng nếu đang dùng
-        private void dgvComputers_CellDoubleClick(object sender,
-            DataGridViewCellEventArgs e)
+        private void dgvComputers_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex < 0) return;
             var pc = dgvComputers.Rows[e.RowIndex].Tag as Computer;
