@@ -16,7 +16,7 @@ namespace CyberStationManagement.Forms
 
         private readonly ComputerBLL _computerBLL;
         private readonly ProductBLL _productBLL = new ProductBLL(new ProductDAL());
-        private readonly SessionDAL _sessionDAL = new SessionDAL();
+        private readonly SessionDAL _sessionDAL = new SessionDAL(); // ✅ 1 dấu gạch dưới
 
         public frmComputers(ComputerBLL computerBll)
         {
@@ -61,16 +61,9 @@ namespace CyberStationManagement.Forms
             cboFilter.SelectedIndex = 0;
         }
 
-        // ================================================================
-        // LOAD — có try-catch để không nuốt lỗi im lặng
-        // ================================================================
         private void frmComputers_Load(object sender, EventArgs e)
         {
-            try
-            {
-                LoadData();
-                timerRefresh.Start();
-            }
+            try { LoadData(); timerRefresh.Start(); }
             catch (Exception ex)
             {
                 MessageBox.Show("Loi tai du lieu may tinh:\n" + ex.Message,
@@ -81,7 +74,7 @@ namespace CyberStationManagement.Forms
         private void LoadData()
         {
             _computers = _computerBLL.GetAllComputers();
-            _sessions = _sessionDAL.GetActiveSessions();
+            _sessions = _sessionDAL.GetActiveSessions(); // ✅ sửa từ __sessionDAL
             ApplyFilter();
         }
 
@@ -107,9 +100,7 @@ namespace CyberStationManagement.Forms
 
                 int idx = dgvComputers.Rows.Add(
                     pc.ComputerCode, pc.AreaName, spec,
-                    $"{pc.PricePerHour:N0}d",
-                    StatusToVn(pc.Status), time, money);
-
+                    $"{pc.PricePerHour:N0}d", StatusToVn(pc.Status), time, money);
                 var row = dgvComputers.Rows[idx];
                 row.Tag = pc;
                 ColorRow(row, pc.Status);
@@ -120,7 +111,7 @@ namespace CyberStationManagement.Forms
         {
             try
             {
-                _sessions = _sessionDAL.GetActiveSessions();
+                _sessions = _sessionDAL.GetActiveSessions(); // ✅ sửa từ __sessionDAL
                 foreach (DataGridViewRow row in dgvComputers.Rows)
                 {
                     var pc = row.Tag as Computer; if (pc == null) continue;
@@ -129,7 +120,7 @@ namespace CyberStationManagement.Forms
                     row.Cells["colMoney"].Value = s != null ? $"{s.CurrentAmount:N0}d" : "—";
                 }
             }
-            catch { /* timer tick - bo qua loi refresh */ }
+            catch { }
         }
 
         private void ColorRow(DataGridViewRow row, string status)
@@ -204,7 +195,7 @@ namespace CyberStationManagement.Forms
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            var session = _sessionDAL.GetActiveSessions().Find(s => s.ComputerID == pc.ComputerID);
+            var session = _sessionDAL.GetActiveSessions().Find(s => s.ComputerID == pc.ComputerID); // ✅
             if (session == null)
             {
                 MessageBox.Show("Khong tim thay phien dang hoat dong!", "Loi",
@@ -224,8 +215,8 @@ namespace CyberStationManagement.Forms
                 return;
             }
             string newStatus = pc.Status == "Maintenance" ? "Available" : "Maintenance";
-            if (MessageBox.Show("Xac nhan doi trang thai may?", "Hoi", MessageBoxButtons.YesNo)
-                == DialogResult.Yes)
+            if (MessageBox.Show("Xac nhan doi trang thai may?", "Hoi",
+                MessageBoxButtons.YesNo) == DialogResult.Yes)
             {
                 _computerBLL.UpdateComputerStatus(pc.ComputerID, newStatus);
                 LoadData();

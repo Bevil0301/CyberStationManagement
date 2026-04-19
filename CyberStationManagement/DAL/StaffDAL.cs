@@ -1,218 +1,196 @@
-﻿using CyberStationManagement.Models;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
+using CyberStationManagement.Models;
 
 namespace CyberStationManagement.DAL
 {
     public class StaffDAL
     {
-        // ----------------------------------------------------------------
+        // ================================================================
         // GET ALL
-        // ----------------------------------------------------------------
+        // ================================================================
         public List<StaffModel> GetAll()
         {
-            string sql = @"
-                SELECT s.StaffID, s.UserID, s.StaffCode, s.Position,
-                       s.BaseSalary, s.HireDate, s.ContractType, s.IsActive,
-                       u.FullName, u.Username, u.PhoneNumber, u.Email,
-                       u.IsLocked
-                FROM Staff s
-                JOIN Users u ON s.UserID = u.UserID
-                ORDER BY s.StaffID";
             var list = new List<StaffModel>();
-            foreach (DataRow r in DatabaseHelper.ExecuteQuery(sql).Rows)
-                list.Add(Map(r));
+            string sql = @"SELECT s.StaffID, s.UserID, s.StaffCode, s.Position,
+                                  s.BaseSalary, s.HireDate, s.ContractType, s.IsActive,
+                                  u.FullName, u.Username, u.PhoneNumber, u.Email, u.IsLocked
+                           FROM Staff s
+                           INNER JOIN Users u ON s.UserID = u.UserID
+                           ORDER BY s.StaffCode";
+            var dt = DatabaseHelper.ExecuteQuery(sql);
+            foreach (DataRow r in dt.Rows) list.Add(Map(r));
             return list;
         }
 
-        // ----------------------------------------------------------------
+        // ================================================================
+        // SEARCH
+        // ================================================================
+        public List<StaffModel> Search(string keyword)
+        {
+            var list = new List<StaffModel>();
+            string sql = @"SELECT s.StaffID, s.UserID, s.StaffCode, s.Position,
+                                  s.BaseSalary, s.HireDate, s.ContractType, s.IsActive,
+                                  u.FullName, u.Username, u.PhoneNumber, u.Email, u.IsLocked
+                           FROM Staff s
+                           INNER JOIN Users u ON s.UserID = u.UserID
+                           WHERE u.FullName   LIKE @kw
+                              OR s.StaffCode  LIKE @kw
+                              OR s.Position   LIKE @kw
+                              OR u.Username   LIKE @kw
+                           ORDER BY s.StaffCode";
+            var dt = DatabaseHelper.ExecuteQuery(sql,
+                new[] { new SqlParameter("@kw", "%" + keyword + "%") });
+            foreach (DataRow r in dt.Rows) list.Add(Map(r));
+            return list;
+        }
+
+        // ================================================================
         // GET BY ID
-        // ----------------------------------------------------------------
+        // ================================================================
         public StaffModel GetByID(int staffID)
         {
-            string sql = @"
-                SELECT s.StaffID, s.UserID, s.StaffCode, s.Position,
-                       s.BaseSalary, s.HireDate, s.ContractType, s.IsActive,
-                       u.FullName, u.Username, u.PhoneNumber, u.Email, u.IsLocked
-                FROM Staff s JOIN Users u ON s.UserID = u.UserID
-                WHERE s.StaffID = @id";
-            var dt = DatabaseHelper.ExecuteQuery(sql, new[] { new SqlParameter("@id", staffID) });
+            string sql = @"SELECT s.StaffID, s.UserID, s.StaffCode, s.Position,
+                                  s.BaseSalary, s.HireDate, s.ContractType, s.IsActive,
+                                  u.FullName, u.Username, u.PhoneNumber, u.Email, u.IsLocked
+                           FROM Staff s
+                           INNER JOIN Users u ON s.UserID = u.UserID
+                           WHERE s.StaffID = @id";
+            var dt = DatabaseHelper.ExecuteQuery(sql,
+                new[] { new SqlParameter("@id", staffID) });
             return dt.Rows.Count > 0 ? Map(dt.Rows[0]) : null;
         }
 
-        // ----------------------------------------------------------------
-        // SEARCH
-        // ----------------------------------------------------------------
-        public List<StaffModel> Search(string kw)
-        {
-            string sql = @"
-                SELECT s.StaffID, s.UserID, s.StaffCode, s.Position,
-                       s.BaseSalary, s.HireDate, s.ContractType, s.IsActive,
-                       u.FullName, u.Username, u.PhoneNumber, u.Email, u.IsLocked
-                FROM Staff s JOIN Users u ON s.UserID = u.UserID
-                WHERE u.FullName LIKE @kw OR s.StaffCode LIKE @kw
-                   OR u.PhoneNumber LIKE @kw
-                ORDER BY s.StaffID";
-            var list = new List<StaffModel>();
-            foreach (DataRow r in DatabaseHelper.ExecuteQuery(sql,
-                new[] { new SqlParameter("@kw", $"%{kw}%") }).Rows)
-                list.Add(Map(r));
-            return list;
-        }
-
-        // ----------------------------------------------------------------
-        // ADD — tạo User + Staff trong transaction
-        // ----------------------------------------------------------------
+        // ================================================================
+        // ADD
+        // ================================================================
         public void Add(StaffModel st, string username, string passwordHash)
         {
-            using (var conn = DatabaseHelper.GetConnection())
-            using (var tx = conn.BeginTransaction())
-            {
-                try
-                {
-                    // Insert User
-                    string sqlUser = @"
-                        INSERT INTO Users (Username,PasswordHash,FullName,Email,PhoneNumber,Role)
-                        OUTPUT INSERTED.UserID
-                        VALUES (@u,@p,@fn,@em,@ph,'Staff')";
-                    int userID;
-                    using (var cmd = new SqlCommand(sqlUser, conn, tx))
-                    {
-                        cmd.Parameters.AddWithValue("@u", username);
-                        cmd.Parameters.AddWithValue("@p", passwordHash);
-                        cmd.Parameters.AddWithValue("@fn", st.FullName);
-                        cmd.Parameters.AddWithValue("@em", (object)st.Email ?? DBNull.Value);
-                        cmd.Parameters.AddWithValue("@ph", (object)st.PhoneNumber ?? DBNull.Value);
-                        userID = (int)cmd.ExecuteScalar();
-                    }
-
-                    // Insert Staff
-                    string sqlStaff = @"
-                        INSERT INTO Staff (UserID,StaffCode,Position,BaseSalary,HireDate,ContractType)
-                        VALUES (@uid,@code,@pos,@sal,@hire,@ct)";
-                    using (var cmd = new SqlCommand(sqlStaff, conn, tx))
-                    {
-                        cmd.Parameters.AddWithValue("@uid", userID);
-                        cmd.Parameters.AddWithValue("@code", st.StaffCode);
-                        cmd.Parameters.AddWithValue("@pos", st.Position);
-                        cmd.Parameters.AddWithValue("@sal", st.BaseSalary);
-                        cmd.Parameters.AddWithValue("@hire", st.HireDate);
-                        cmd.Parameters.AddWithValue("@ct", st.ContractType ?? "FullTime");
-                        cmd.ExecuteNonQuery();
-                    }
-                    tx.Commit();
-                }
-                catch { tx.Rollback(); throw; }
-            }
-        }
-
-        // ----------------------------------------------------------------
-        // UPDATE
-        // ----------------------------------------------------------------
-        public void Update(StaffModel st)
-        {
-            using (var conn = DatabaseHelper.GetConnection())
-            using (var tx = conn.BeginTransaction())
-            {
-                try
-                {
-                    DatabaseHelper.ExecuteNonQuery(@"
-                        UPDATE Users SET FullName=@fn,Email=@em,PhoneNumber=@ph,IsLocked=@lk
-                        WHERE UserID=@uid",
-                        new[] {
-                            new SqlParameter("@fn",  st.FullName),
-                            new SqlParameter("@em",  (object)st.Email       ?? DBNull.Value),
-                            new SqlParameter("@ph",  (object)st.PhoneNumber ?? DBNull.Value),
-                            new SqlParameter("@lk",  st.IsLocked),
-                            new SqlParameter("@uid", st.UserID)
-                        });
-
-                    DatabaseHelper.ExecuteNonQuery(@"
-                        UPDATE Staff SET Position=@pos,BaseSalary=@sal,
-                            HireDate=@hire,ContractType=@ct,IsActive=@act
-                        WHERE StaffID=@sid",
-                        new[] {
-                            new SqlParameter("@pos",  st.Position),
-                            new SqlParameter("@sal",  st.BaseSalary),
-                            new SqlParameter("@hire", st.HireDate),
-                            new SqlParameter("@ct",   st.ContractType ?? "FullTime"),
-                            new SqlParameter("@act",  st.IsActive),
-                            new SqlParameter("@sid",  st.StaffID)
-                        });
-                    tx.Commit();
-                }
-                catch { tx.Rollback(); throw; }
-            }
-        }
-
-        // ----------------------------------------------------------------
-        // DELETE (xóa User → cascade xóa Staff)
-        // ----------------------------------------------------------------
-        public void Delete(int userID)
-        {
-            DatabaseHelper.ExecuteNonQuery(
-                "DELETE FROM Users WHERE UserID=@id",
-                new[] { new SqlParameter("@id", userID) });
-        }
-
-        // ----------------------------------------------------------------
-        // GENERATE NEXT CODE
-        // ----------------------------------------------------------------
-        public string GenerateNextCode()
-        {
-            object val = DatabaseHelper.ExecuteScalar("SELECT COUNT(*) FROM Staff");
-            int n = val == DBNull.Value ? 0 : (int)val;
-            return $"NV{(n + 1):D3}";
-        }
-
-        public bool UsernameExists(string username)
-        {
-            object val = DatabaseHelper.ExecuteScalar(
-                "SELECT COUNT(*) FROM Users WHERE Username=@u",
-                new[] { new SqlParameter("@u", username) });
-            return (int)val > 0;
-        }
-
-        // ----------------------------------------------------------------
-        // CA LÀM VIỆC
-        // ----------------------------------------------------------------
-        public DataTable GetShifts(int staffID, int month, int year)
-        {
             string sql = @"
-                SELECT ShiftLogID, ShiftName, WorkDate, CheckInTime, CheckOutTime,
-                       ActualHours, OvertimeHours, Status, Note
-                FROM StaffShifts
-                WHERE StaffID=@sid
-                  AND MONTH(WorkDate)=@m AND YEAR(WorkDate)=@y
-                ORDER BY WorkDate";
-            return DatabaseHelper.ExecuteQuery(sql, new[] {
-                new SqlParameter("@sid", staffID),
-                new SqlParameter("@m",   month),
-                new SqlParameter("@y",   year)
+                DECLARE @uid INT;
+                INSERT INTO Users (Username, PasswordHash, FullName, Email, PhoneNumber,
+                                   Role, IsActive, IsLocked, FailedLoginCount, CreatedAt)
+                VALUES (@uname, @pwd, @fullName, @email, @phone,
+                        'Staff', 1, 0, 0, GETDATE());
+                SET @uid = SCOPE_IDENTITY();
+                INSERT INTO Staff (UserID, StaffCode, Position, BaseSalary,
+                                   HireDate, ContractType, IsActive)
+                VALUES (@uid, @code, @pos, @salary, @hire, @contract, 1);";
+            DatabaseHelper.ExecuteNonQuery(sql, new SqlParameter[]
+            {
+                new SqlParameter("@uname",    username),
+                new SqlParameter("@pwd",      passwordHash),
+                new SqlParameter("@fullName", st.FullName),
+                new SqlParameter("@email",    (object)st.Email       ?? DBNull.Value),
+                new SqlParameter("@phone",    (object)st.PhoneNumber ?? DBNull.Value),
+                new SqlParameter("@code",     st.StaffCode),
+                new SqlParameter("@pos",      st.Position     ?? "Nhan vien"),
+                new SqlParameter("@salary",   st.BaseSalary),
+                new SqlParameter("@hire",     st.HireDate),
+                new SqlParameter("@contract", st.ContractType ?? "FullTime")
             });
         }
 
-        public void AddShift(int staffID, string shiftName, DateTime workDate,
-                             TimeSpan shiftStart, TimeSpan shiftEnd)
+        // ================================================================
+        // UPDATE
+        // ================================================================
+        public void Update(StaffModel st)
         {
-            DatabaseHelper.ExecuteNonQuery(@"
-                INSERT INTO StaffShifts (StaffID,ShiftName,ShiftStart,ShiftEnd,WorkDate,Status)
-                VALUES (@sid,@sn,@ss,@se,@wd,'Scheduled')",
-                new[] {
-                    new SqlParameter("@sid", staffID),
-                    new SqlParameter("@sn",  shiftName),
-                    new SqlParameter("@ss",  shiftStart),
-                    new SqlParameter("@se",  shiftEnd),
-                    new SqlParameter("@wd",  workDate.Date)
+            DatabaseHelper.ExecuteNonQuery(
+                "UPDATE Users SET FullName=@fn, Email=@em, PhoneNumber=@ph WHERE UserID=@uid",
+                new SqlParameter[] {
+                    new SqlParameter("@fn",  st.FullName),
+                    new SqlParameter("@em",  (object)st.Email       ?? DBNull.Value),
+                    new SqlParameter("@ph",  (object)st.PhoneNumber ?? DBNull.Value),
+                    new SqlParameter("@uid", st.UserID)
+                });
+            DatabaseHelper.ExecuteNonQuery(
+                "UPDATE Staff SET Position=@pos, BaseSalary=@sal, ContractType=@ct WHERE StaffID=@id",
+                new SqlParameter[] {
+                    new SqlParameter("@pos", st.Position     ?? "Nhan vien"),
+                    new SqlParameter("@sal", st.BaseSalary),
+                    new SqlParameter("@ct",  st.ContractType ?? "FullTime"),
+                    new SqlParameter("@id",  st.StaffID)
                 });
         }
 
-        // ----------------------------------------------------------------
-        // MAPPER
-        // ----------------------------------------------------------------
-        private static StaffModel Map(DataRow r) => new StaffModel
+        // ================================================================
+        // DELETE — ON DELETE CASCADE tự xoá Staff
+        // ================================================================
+        public void Delete(int userID)
+        {
+            DatabaseHelper.ExecuteNonQuery(
+                "DELETE FROM Users WHERE UserID = @uid",
+                new[] { new SqlParameter("@uid", userID) });
+        }
+
+        // ================================================================
+        // USERNAME EXISTS
+        // ================================================================
+        public bool UsernameExists(string username)
+        {
+            var dt = DatabaseHelper.ExecuteQuery(
+                "SELECT 1 FROM Users WHERE Username = @u",
+                new[] { new SqlParameter("@u", username) });
+            return dt.Rows.Count > 0;
+        }
+
+        // ================================================================
+        // GENERATE NEXT CODE
+        // ================================================================
+        public string GenerateNextCode()
+        {
+            var dt = DatabaseHelper.ExecuteQuery(
+                "SELECT TOP 1 StaffCode FROM Staff ORDER BY StaffCode DESC");
+            if (dt.Rows.Count == 0) return "NV001";
+            string last = dt.Rows[0][0].ToString();
+            if (int.TryParse(last.Replace("NV", ""), out int num))
+                return "NV" + (num + 1).ToString("D3");
+            return "NV001";
+        }
+
+        // ================================================================
+        // CA LÀM VIỆC — bảng StaffShifts, cột ShiftStart/ShiftEnd (TIME)
+        // ================================================================
+        public void AddShift(int staffID, string shiftName, DateTime workDate,
+                             TimeSpan startTime, TimeSpan endTime)
+        {
+            string sql = @"INSERT INTO StaffShifts
+                (StaffID, ShiftName, ShiftStart, ShiftEnd, WorkDate, Status)
+                VALUES (@sid, @name, @start, @end, @date, 'Scheduled')";
+            DatabaseHelper.ExecuteNonQuery(sql, new SqlParameter[]
+            {
+                new SqlParameter("@sid",   staffID),
+                new SqlParameter("@name",  shiftName),
+                new SqlParameter("@start", startTime),
+                new SqlParameter("@end",   endTime),
+                new SqlParameter("@date",  workDate.Date)
+            });
+        }
+
+        public DataTable GetShifts(int staffID, int month, int year)
+        {
+            string sql = @"SELECT ShiftLogID, ShiftName, WorkDate, ShiftStart, ShiftEnd,
+                                  CheckInTime, CheckOutTime, ActualHours, Status, Note
+                           FROM StaffShifts
+                           WHERE StaffID         = @sid
+                             AND MONTH(WorkDate) = @month
+                             AND YEAR(WorkDate)  = @year
+                           ORDER BY WorkDate";
+            return DatabaseHelper.ExecuteQuery(sql, new SqlParameter[]
+            {
+                new SqlParameter("@sid",   staffID),
+                new SqlParameter("@month", month),
+                new SqlParameter("@year",  year)
+            });
+        }
+
+        // ================================================================
+        // MAP
+        // ================================================================
+        private StaffModel Map(DataRow r) => new StaffModel
         {
             StaffID = (int)r["StaffID"],
             UserID = (int)r["UserID"],
@@ -220,12 +198,12 @@ namespace CyberStationManagement.DAL
             Position = r["Position"].ToString(),
             BaseSalary = (decimal)r["BaseSalary"],
             HireDate = (DateTime)r["HireDate"],
-            ContractType = r["ContractType"].ToString(),
+            ContractType = r["ContractType"] == DBNull.Value ? "FullTime" : r["ContractType"].ToString(),
             IsActive = (bool)r["IsActive"],
             FullName = r["FullName"].ToString(),
             Username = r["Username"].ToString(),
-            PhoneNumber = r["PhoneNumber"] == DBNull.Value ? null : r["PhoneNumber"].ToString(),
-            Email = r["Email"] == DBNull.Value ? null : r["Email"].ToString(),
+            PhoneNumber = r["PhoneNumber"] == DBNull.Value ? "" : r["PhoneNumber"].ToString(),
+            Email = r["Email"] == DBNull.Value ? "" : r["Email"].ToString(),
             IsLocked = (bool)r["IsLocked"]
         };
     }

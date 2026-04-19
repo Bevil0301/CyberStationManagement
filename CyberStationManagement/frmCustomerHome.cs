@@ -345,13 +345,16 @@ namespace CyberStationManagement.Forms
                 "Xac nhan", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (cf != DialogResult.Yes) return;
 
-            var (ok, msg, orderID) = _productBLL.PlaceOrder(
+            var placeResult = _productBLL.PlaceOrder(
                 sessionID: null,
                 customerID: _me.CustomerID,
                 staffID: null,
                 items: items,
                 discount: 0,
                 paymentMethod: "Balance");
+            bool ok = placeResult.ok;
+            string msg = placeResult.msg;
+            int orderID = placeResult.orderID;
 
             if (ok)
             {

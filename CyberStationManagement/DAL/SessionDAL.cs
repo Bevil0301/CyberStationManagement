@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Data.SqlClient;
 using CyberStationManagement.Models;
 
@@ -7,90 +8,122 @@ namespace CyberStationManagement.DAL
 {
     public class SessionDAL
     {
-        // Lấy tất cả session đang Active (để hiển thị timer)
-        public static List<Session> GetActiveSessions()
+        // ================================================================
+        // MỞ PHIÊN — trả về SessionID mới
+        // ================================================================
+        public int OpenSession(int computerID, int? customerID, int? staffID, decimal pricePerHour)
         {
-            string sql = @"
-                SELECT s.*, c.ComputerCode,
-                       u.FullName AS CustomerName
-                FROM Sessions s
-                JOIN Computers c ON s.ComputerID = c.ComputerID
-                LEFT JOIN Customers cu ON s.CustomerID = cu.CustomerID
-                LEFT JOIN Users u ON cu.UserID = u.UserID
-                WHERE s.Status = 'Active'";
+            string sql = @"INSERT INTO Sessions
+                (ComputerID, CustomerID, StaffID, StartTime, PricePerHour, Status)
+                VALUES (@cid, @kh, @stf, GETDATE(), @price, 'Active');
+                SELECT SCOPE_IDENTITY();";
+            using (var conn = new SqlConnection(DatabaseHelper.ConnectionString))
+            using (var cmd = new SqlCommand(sql, conn))
+            {
+                cmd.Parameters.AddWithValue("@cid", computerID);
+                cmd.Parameters.AddWithValue("@kh", (object)customerID ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@stf", (object)staffID ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@price", pricePerHour);
+                conn.Open();
+                return Convert.ToInt32(cmd.ExecuteScalar());
+            }
+        }
 
+        // ================================================================
+        // ĐÓNG PHIÊN
+        // ================================================================
+        public void CloseSession(int sessionID, decimal totalAmount, string paymentMethod)
+        {
+            string sql = @"UPDATE Sessions SET
+                EndTime         = GETDATE(),
+                DurationMinutes = DATEDIFF(MINUTE, StartTime, GETDATE()),
+                TotalAmount     = @total,
+                DiscountAmount  = 0,
+                FinalAmount     = @total,
+                PaymentMethod   = @pay,
+                Status          = 'Completed'
+                WHERE SessionID = @sid";
+            DatabaseHelper.ExecuteNonQuery(sql, new SqlParameter[]
+            {
+                new SqlParameter("@total", totalAmount),
+                new SqlParameter("@pay",   paymentMethod),
+                new SqlParameter("@sid",   sessionID)
+            });
+        }
+
+        // ================================================================
+        // LẤY CÁC PHIÊN ĐANG HOẠT ĐỘNG (Status = 'Active')
+        // ================================================================
+        public List<Session> GetActiveSessions()
+        {
             var list = new List<Session>();
-            foreach (System.Data.DataRow r in DatabaseHelper.ExecuteQuery(sql).Rows)
-                list.Add(Map(r));
+            string sql = @"SELECT s.SessionID, s.ComputerID, s.CustomerID, s.StaffID,
+                                  s.StartTime, s.EndTime, s.PricePerHour,
+                                  s.TotalAmount, s.FinalAmount, s.PaymentMethod, s.Status,
+                                  c.ComputerCode,
+                                  u.FullName AS CustomerName
+                           FROM Sessions s
+                           INNER JOIN Computers  c  ON s.ComputerID  = c.ComputerID
+                           LEFT JOIN  Customers  cu ON s.CustomerID  = cu.CustomerID
+                           LEFT JOIN  Users      u  ON cu.UserID     = u.UserID
+                           WHERE s.Status = 'Active'";
+            var dt = DatabaseHelper.ExecuteQuery(sql);
+            foreach (DataRow r in dt.Rows) list.Add(Map(r));
             return list;
         }
 
-        // Mở phiên mới
-        public static int OpenSession(int computerId, int? customerId,
-                                      int? staffId, decimal pricePerHour)
+        // ================================================================
+        // LẤY PHIÊN THEO SessionID
+        // ================================================================
+        public Session GetByID(int sessionID)
         {
-            string sql = @"
-                INSERT INTO Sessions
-                    (ComputerID, CustomerID, StaffID, StartTime, PricePerHour, Status)
-                OUTPUT INSERTED.SessionID
-                VALUES (@cid, @kh, @nv, GETDATE(), @price, 'Active')";
-
-            object result = DatabaseHelper.ExecuteScalar(sql, new[] {
-                new SqlParameter("@cid",   computerId),
-                new SqlParameter("@kh",    (object)customerId ?? DBNull.Value),
-                new SqlParameter("@nv",    (object)staffId ?? DBNull.Value),
-                new SqlParameter("@price", pricePerHour)
-            });
-            return (int)result;
+            string sql = @"SELECT s.SessionID, s.ComputerID, s.CustomerID, s.StaffID,
+                                  s.StartTime, s.EndTime, s.PricePerHour,
+                                  s.TotalAmount, s.FinalAmount, s.PaymentMethod, s.Status,
+                                  c.ComputerCode,
+                                  u.FullName AS CustomerName
+                           FROM Sessions s
+                           INNER JOIN Computers  c  ON s.ComputerID  = c.ComputerID
+                           LEFT JOIN  Customers  cu ON s.CustomerID  = cu.CustomerID
+                           LEFT JOIN  Users      u  ON cu.UserID     = u.UserID
+                           WHERE s.SessionID = @sid";
+            var dt = DatabaseHelper.ExecuteQuery(sql,
+                new[] { new SqlParameter("@sid", sessionID) });
+            return dt.Rows.Count > 0 ? Map(dt.Rows[0]) : null;
         }
 
-        // Kết thúc phiên — tính tiền, cập nhật trạng thái
-        public static bool CloseSession(int sessionId, decimal finalAmount,
-                                        string paymentMethod)
+        // ================================================================
+        // TỔNG TIỀN ĐỒ ĂN CỦA PHIÊN
+        // ================================================================
+        public decimal GetFoodTotal(int sessionID)
         {
-            string sql = @"
-                UPDATE Sessions SET
-                    EndTime       = GETDATE(),
-                    DurationMinutes = DATEDIFF(MINUTE, StartTime, GETDATE()),
-                    FinalAmount   = @amt,
-                    PaymentMethod = @pay,
-                    Status        = 'Completed'
-                WHERE SessionID = @id";
-
-            return DatabaseHelper.ExecuteNonQuery(sql, new[] {
-                new SqlParameter("@amt", finalAmount),
-                new SqlParameter("@pay", paymentMethod),
-                new SqlParameter("@id",  sessionId)
-            }) > 0;
+            // Subtotal là computed column (Quantity * UnitPrice) PERSISTED
+            string sql = @"SELECT ISNULL(SUM(od.Subtotal), 0)
+                           FROM Orders o
+                           INNER JOIN OrderDetails od ON o.OrderID = od.OrderID
+                           WHERE o.SessionID = @sid AND o.Status = 'Done'";
+            var result = DatabaseHelper.ExecuteScalar(sql,
+                new[] { new SqlParameter("@sid", sessionID) });
+            return result == null || result == DBNull.Value ? 0 : Convert.ToDecimal(result);
         }
 
-        // Lấy tổng tiền đồ ăn của 1 session
-        public static decimal GetFoodTotal(int sessionId)
-        {
-            string sql = @"
-                SELECT ISNULL(SUM(od.Subtotal), 0)
-                FROM Orders o
-                JOIN OrderDetails od ON o.OrderID = od.OrderID
-                WHERE o.SessionID = @id AND o.Status = 'Done'";
-
-            object val = DatabaseHelper.ExecuteScalar(sql,
-                new[] { new SqlParameter("@id", sessionId) });
-            return val == DBNull.Value ? 0 : (decimal)val;
-        }
-
-        private static Session Map(System.Data.DataRow r) => new Session
+        // ================================================================
+        // MAP — FinalAmount map sang Session.FinalAmount (nullable decimal)
+        // ================================================================
+        private Session Map(DataRow r) => new Session
         {
             SessionID = (int)r["SessionID"],
             ComputerID = (int)r["ComputerID"],
-            ComputerCode = r.Table.Columns.Contains("ComputerCode")
-                           ? r["ComputerCode"].ToString() : "",
-            CustomerName = r.Table.Columns.Contains("CustomerName")
-                           ? r["CustomerName"].ToString() : "Vãng lai",
-            CustomerID = r["CustomerID"] == DBNull.Value
-                           ? (int?)null : (int)r["CustomerID"],
+            CustomerID = r["CustomerID"] == DBNull.Value ? (int?)null : (int)r["CustomerID"],
+            StaffID = r["StaffID"] == DBNull.Value ? (int?)null : (int)r["StaffID"],
             StartTime = (DateTime)r["StartTime"],
+            EndTime = r["EndTime"] == DBNull.Value ? (DateTime?)null : (DateTime)r["EndTime"],
             PricePerHour = (decimal)r["PricePerHour"],
-            Status = r["Status"].ToString()
+            FinalAmount = r["FinalAmount"] == DBNull.Value ? (decimal?)null : (decimal)r["FinalAmount"],
+            PaymentMethod = r["PaymentMethod"] == DBNull.Value ? null : r["PaymentMethod"].ToString(),
+            Status = r["Status"].ToString(),
+            ComputerCode = r["ComputerCode"].ToString(),
+            CustomerName = r["CustomerName"] == DBNull.Value ? null : r["CustomerName"].ToString()
         };
     }
 }

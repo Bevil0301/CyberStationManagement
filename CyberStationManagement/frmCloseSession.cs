@@ -11,19 +11,20 @@ namespace CyberStationManagement.Forms
 {
     public partial class frmCloseSession : Form
     {
-        private readonly Computer _pc;
-        private Session _session;
+        private readonly Computer    _pc;
+        private Session              _session;
         private System.Windows.Forms.Timer _ticker;
-        private decimal _total = 0;
+        private decimal              _total = 0;
 
-        private readonly ComputerBLL _computerBLL = new ComputerBLL(new ComputerDAL());
+        private readonly ComputerBLL _computerBLL;
         private readonly CustomerBLL _customerBLL = new CustomerBLL(new CustomerDAL());
-        private readonly SessionDAL _sessionDAL = new SessionDAL();
+        private readonly SessionDAL  _sessionDAL  = new SessionDAL();
 
         public frmCloseSession(Computer pc)
         {
             InitializeComponent();
-            _pc = pc;
+            _pc          = pc;
+            _computerBLL = new ComputerBLL(new ComputerDAL());
         }
 
         private void frmCloseSession_Load(object sender, EventArgs e)
@@ -37,33 +38,28 @@ namespace CyberStationManagement.Forms
             var sessions = _sessionDAL.GetActiveSessions();
             foreach (var s in sessions)
             {
-                if (s.ComputerID == _pc.ComputerID)
-                {
-                    _session = s;
-                    break;
-                }
+                if (s.ComputerID == _pc.ComputerID) { _session = s; break; }
             }
 
             if (_session == null)
             {
-                MessageBox.Show("Không tìm thấy phiên đang hoạt động!",
-                    "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Khong tim thay phien dang hoat dong!",
+                    "Loi", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 this.Close();
                 return;
             }
 
-            lblComputer.Text = $"{_pc.ComputerCode}  ·  {_pc.AreaName}";
+            lblComputer.Text = $"{_pc.ComputerCode}  Â·  {_pc.AreaName}";
             lblCustomer.Text = string.IsNullOrEmpty(_session.CustomerName)
-                ? "Khách vãng lai" : _session.CustomerName;
-
+                ? "Khach vang lai" : _session.CustomerName;
             UpdateSummary();
         }
 
         private void SetupTimer()
         {
-            _ticker = new System.Windows.Forms.Timer();
+            _ticker          = new System.Windows.Forms.Timer();
             _ticker.Interval = 1000;
-            _ticker.Tick += (s, e) => UpdateSummary();
+            _ticker.Tick    += (s, e) => UpdateSummary();
             _ticker.Start();
         }
 
@@ -71,15 +67,13 @@ namespace CyberStationManagement.Forms
         {
             if (_session == null) return;
             var dur = DateTime.Now - _session.StartTime;
-            lblTimer.Text = dur.ToString(@"h\:mm\:ss");
-
-            decimal compFee = _session.CurrentAmount;
-            decimal foodFee = _sessionDAL.GetFoodTotal(_session.SessionID);
-
-            _total = compFee + foodFee;
-            lblComputerFee.Text = $"{compFee:N0}đ";
-            lblFoodFee.Text = $"{foodFee:N0}đ";
-            lblTotal.Text = $"{_total:N0}đ";
+            lblTimer.Text       = dur.ToString(@"h\:mm\:ss");
+            decimal compFee     = _session.CurrentAmount;
+            decimal foodFee     = _sessionDAL.GetFoodTotal(_session.SessionID);
+            _total              = compFee + foodFee;
+            lblComputerFee.Text = $"{compFee:N0}d";
+            lblFoodFee.Text     = $"{foodFee:N0}d";
+            lblTotal.Text       = $"{_total:N0}d";
         }
 
         private void Pay(string method)
@@ -92,8 +86,8 @@ namespace CyberStationManagement.Forms
                 if (customer == null || customer.Balance < _total)
                 {
                     MessageBox.Show(
-                        $"Số dư không đủ!\nSố dư: {customer?.Balance ?? 0:N0}đ\nCần: {_total:N0}đ",
-                        "Không đủ tiền", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        $"So du khong du!\nSo du: {customer?.Balance ?? 0:N0}d\nCan: {_total:N0}d",
+                        "Khong du tien", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     _ticker.Start();
                     return;
                 }
@@ -106,32 +100,23 @@ namespace CyberStationManagement.Forms
             decimal food = _sessionDAL.GetFoodTotal(_session.SessionID);
             CreateInvoice(_session, food, method);
 
-            MessageBox.Show($"Thanh toán thành công!\nTổng: {_total:N0}đ",
-                "Hoàn tất", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show($"Thanh toan thanh cong!\nTong: {_total:N0}d",
+                "Hoan tat", MessageBoxButtons.OK, MessageBoxIcon.Information);
             this.DialogResult = DialogResult.OK;
             this.Close();
         }
 
         private void CreateInvoice(Session s, decimal foodFee, string method)
         {
-            // ✅ FIX: Invoices.StaffID là FK → Staff (không phải Users)
-            // Admin/Customer không có record trong Staff → truyền DBNull.Value
             DatabaseHelper.ExecuteNonQuery(
                 @"INSERT INTO Invoices
-                    (InvoiceCode, SessionID, CustomerID, StaffID,
-                     ComputerFee, FoodFee, TotalAmount, FinalAmount,
-                     PaymentMethod, IsPaid, InvoiceTime)
-                  VALUES
-                    (@code, @sid, @cid, NULL,
-                     @cf, @ff, @tot, @tot,
-                     @pay, 1, GETDATE())",
-                new SqlParameter[]
-                {
-                    new SqlParameter("@code", "HD" + DateTime.Now.ToString("yyyyMMddHHmmss")),
+                    (InvoiceCode,SessionID,CustomerID,StaffID,ComputerFee,FoodFee,
+                     TotalAmount,FinalAmount,PaymentMethod,IsPaid,InvoiceTime)
+                  VALUES(@code,@sid,@cid,NULL,@cf,@ff,@tot,@tot,@pay,1,GETDATE())",
+                new SqlParameter[] {
+                    new SqlParameter("@code", "HD"+DateTime.Now.ToString("yyyyMMddHHmmss")),
                     new SqlParameter("@sid",  s.SessionID),
-                    new SqlParameter("@cid",  s.CustomerID.HasValue
-                                              ? (object)s.CustomerID.Value
-                                              : System.DBNull.Value),
+                    new SqlParameter("@cid",  s.CustomerID.HasValue ? (object)s.CustomerID.Value : System.DBNull.Value),
                     new SqlParameter("@cf",   s.CurrentAmount),
                     new SqlParameter("@ff",   foodFee),
                     new SqlParameter("@tot",  _total),
@@ -139,14 +124,14 @@ namespace CyberStationManagement.Forms
                 });
         }
 
-        private void btnCash_Click(object sender, EventArgs e) => Pay("Cash");
+        private void btnCash_Click(object sender, EventArgs e)    => Pay("Cash");
 
         private void btnBalance_Click(object sender, EventArgs e)
         {
             if (!_session.CustomerID.HasValue)
             {
-                MessageBox.Show("Khách vãng lai không có tài khoản số dư!",
-                    "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Khach vang lai khong co tai khoan so du!",
+                    "Thong bao", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             Pay("Balance");

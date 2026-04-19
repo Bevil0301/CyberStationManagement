@@ -1,4 +1,5 @@
-﻿using BLL;
+﻿using DAL.Interfaces;
+using BLL;
 using CyberStationManagement.BLL;
 using CyberStationManagement.DAL;
 using CyberStationManagement.Forms;
@@ -27,7 +28,7 @@ namespace CyberStationManagement
         private void frmMain_Load(object sender, EventArgs e)
         {
             if (SessionManager.CurrentUser != null)
-                this.Text = $"Quản lý tiệm Net — Xin chào: {SessionManager.CurrentUser.FullName}";
+                this.Text = $"Quan ly tiem Net — Xin chao: {SessionManager.CurrentUser.FullName}";
 
             OpenChildForm(new frmComputers(_computerBLL));
             HighlightButton(btnComputers);
@@ -75,7 +76,7 @@ namespace CyberStationManagement
         private void btnLogout_Click(object sender, EventArgs e)
         {
             var confirm = MessageBox.Show(
-                "Bạn có chắc muốn đăng xuất?", "Xác nhận",
+                "Ban co chac muon dang xuat?", "Xac nhan",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question);
 
             if (confirm == DialogResult.Yes)
@@ -125,3 +126,5 @@ namespace CyberStationManagement
         private void pnlContent_Paint(object sender, PaintEventArgs e) { }
     }
 }
+
+

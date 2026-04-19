@@ -5,22 +5,18 @@ namespace CyberStationManagement.DAL
 {
     public class UserDAL
     {
-        public static User Login(string username, string passwordHash)
+        public User Login(string username, string passwordHash)
         {
             string sql = @"SELECT UserID, Username, FullName, Email, PhoneNumber,
                                   Role, IsActive, IsLocked, FailedLoginCount
                            FROM Users
                            WHERE Username = @u AND PasswordHash = @p";
-
-            var prms = new SqlParameter[]
+            var dt = DatabaseHelper.ExecuteQuery(sql, new SqlParameter[]
             {
                 new SqlParameter("@u", username),
                 new SqlParameter("@p", passwordHash)
-            };
-
-            var dt = DatabaseHelper.ExecuteQuery(sql, prms);
+            });
             if (dt.Rows.Count == 0) return null;
-
             var r = dt.Rows[0];
             return new User
             {
@@ -34,20 +30,31 @@ namespace CyberStationManagement.DAL
             };
         }
 
-        public static void UpdateFailedLogin(int userId, int count)
+        public void UpdateFailedLogin(int userId, int count)
         {
-            string sql = "UPDATE Users SET FailedLoginCount = @c WHERE UserID = @id";
-            DatabaseHelper.ExecuteNonQuery(sql, new SqlParameter[]
-            {
-                new SqlParameter("@c", count),
-                new SqlParameter("@id", userId)
-            });
+            DatabaseHelper.ExecuteNonQuery(
+                "UPDATE Users SET FailedLoginCount = @c WHERE UserID = @id",
+                new SqlParameter[] {
+                    new SqlParameter("@c",  count),
+                    new SqlParameter("@id", userId)
+                });
         }
 
-        public static void LockAccount(int userId)
+        public void LockAccount(int userId)
         {
-            string sql = "UPDATE Users SET IsLocked = 1 WHERE UserID = @id";
-            DatabaseHelper.ExecuteNonQuery(sql, new[] { new SqlParameter("@id", userId) });
+            DatabaseHelper.ExecuteNonQuery(
+                "UPDATE Users SET IsLocked = 1 WHERE UserID = @id",
+                new[] { new SqlParameter("@id", userId) });
+        }
+
+        public bool ChangePassword(int userId, string newPasswordHash)
+        {
+            return DatabaseHelper.ExecuteNonQuery(
+                "UPDATE Users SET PasswordHash = @pwd WHERE UserID = @id",
+                new[] {
+                    new SqlParameter("@pwd", newPasswordHash),
+                    new SqlParameter("@id",  userId)
+                }) > 0;
         }
     }
 }

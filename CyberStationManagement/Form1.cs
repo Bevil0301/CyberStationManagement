@@ -27,18 +27,17 @@ namespace CyberStationManagement
 
             if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
             {
-                lblError.Text = "Vui lòng nhập đầy đủ thông tin!";
+                lblError.Text = "Vui long nhap day du thong tin!";
                 lblError.Visible = true;
                 return;
             }
 
-            // ✅ SHA-256 hash
             string hash = HashPassword(password);
             var user = _userDAL.Login(username, hash);
 
             if (user == null)
             {
-                lblError.Text = "Sai tên đăng nhập hoặc mật khẩu!";
+                lblError.Text = "Sai ten dang nhap hoac mat khau!";
                 lblError.Visible = true;
                 txtPassword.Clear();
                 txtPassword.Focus();
@@ -47,32 +46,25 @@ namespace CyberStationManagement
 
             if (user.IsLocked)
             {
-                lblError.Text = "Tài khoản đã bị khóa. Liên hệ Admin!";
+                lblError.Text = "Tai khoan bi khoa. Lien he Admin!";
                 lblError.Visible = true;
                 return;
             }
 
             if (!user.IsActive)
             {
-                lblError.Text = "Tài khoản chưa được kích hoạt!";
+                lblError.Text = "Tai khoan chua duoc kich hoat!";
                 lblError.Visible = true;
                 return;
             }
 
-            // Đăng nhập thành công
             SessionManager.CurrentUser = user;
             _userDAL.UpdateFailedLogin(user.UserID, 0);
             lblError.Visible = false;
 
-            // ✅ PHÂN QUYỀN ROLE
             OpenFormByRole(user.Role);
         }
 
-        /// <summary>
-        /// Mở form tương ứng với Role của user.
-        /// Admin / Staff  → frmMain (toàn quyền)
-        /// Customer       → frmCustomerHome (hạn chế)
-        /// </summary>
         private void OpenFormByRole(string role)
         {
             Form nextForm;
@@ -86,7 +78,7 @@ namespace CyberStationManagement
                     nextForm = new frmCustomerHome();
                     break;
                 default:
-                    lblError.Text = $"Role '{role}' không được hỗ trợ!";
+                    lblError.Text = "Role khong hop le!";
                     lblError.Visible = true;
                     SessionManager.Logout();
                     return;
@@ -94,14 +86,12 @@ namespace CyberStationManagement
 
             nextForm.FormClosed += (s, ev) =>
             {
-                if (SessionManager.CurrentUser == null)
-                    this.Show();
+                if (SessionManager.CurrentUser == null) this.Show();
             };
             nextForm.Show();
             this.Hide();
         }
 
-        // ✅ SHA-256
         private string HashPassword(string password)
         {
             using (var sha = SHA256.Create())
@@ -128,16 +118,8 @@ namespace CyberStationManagement
             if (e.KeyCode == Keys.Enter) btnLogin_Click(sender, e);
         }
 
-        private void txtUsername_Enter(object sender, EventArgs e)
-        {
-            pnlUserWrapper.BackColor = Color.FromArgb(255, 192, 203);
-        }
-
-        private void txtUsername_Leave(object sender, EventArgs e)
-        {
-            pnlUserWrapper.BackColor = Color.FromArgb(245, 165, 185);
-        }
-
+        private void txtUsername_Enter(object sender, EventArgs e) { pnlUserWrapper.BackColor = Color.FromArgb(255, 192, 203); }
+        private void txtUsername_Leave(object sender, EventArgs e) { pnlUserWrapper.BackColor = Color.FromArgb(245, 165, 185); }
         private void frmLogin_Load(object sender, EventArgs e) { }
         private void pnlMain_Paint(object sender, PaintEventArgs e) { }
         private void lblPassword_Click(object sender, EventArgs e) { }
