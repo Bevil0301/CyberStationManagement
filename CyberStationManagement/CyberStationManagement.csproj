@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="..\packages\EntityFramework.6.5.1\build\EntityFramework.props" Condition="Exists('..\packages\EntityFramework.6.5.1\build\EntityFramework.props')" />
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
@@ -12,6 +13,8 @@
     <FileAlignment>512</FileAlignment>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <Deterministic>true</Deterministic>
+    <NuGetPackageImportStamp>
+    </NuGetPackageImportStamp>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
     <PlatformTarget>AnyCPU</PlatformTarget>
@@ -33,7 +36,14 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="EntityFramework, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089, processorArchitecture=MSIL">
+      <HintPath>..\packages\EntityFramework.6.5.1\lib\net45\EntityFramework.dll</HintPath>
+    </Reference>
+    <Reference Include="EntityFramework.SqlServer, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089, processorArchitecture=MSIL">
+      <HintPath>..\packages\EntityFramework.6.5.1\lib\net45\EntityFramework.SqlServer.dll</HintPath>
+    </Reference>
     <Reference Include="System" />
+    <Reference Include="System.ComponentModel.DataAnnotations" />
     <Reference Include="System.Configuration" />
     <Reference Include="System.Core" />
     <Reference Include="System.Xml.Linq" />
@@ -47,9 +57,23 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="BLL\ComputerBLL.cs" />
+    <Compile Include="BLL\CustomerBLL.cs" />
+    <Compile Include="BLL\MaintenanceBLL.cs" />
+    <Compile Include="BLL\ProductBLL.cs" />
+    <Compile Include="BLL\RepotBLL.cs" />
+    <Compile Include="BLL\StaffBLL.cs" />
     <Compile Include="DAL\ComputerDAL.cs" />
+    <Compile Include="DAL\ComputerDAL_EF.cs" />
+    <Compile Include="DAL\CustomerDAL.cs" />
+    <Compile Include="DAL\CyberDbContext.cs" />
     <Compile Include="DAL\DatabaseHelper.cs" />
+    <Compile Include="DAL\MaintenanceDAL.cs" />
+    <Compile Include="DAL\ProductDAL.cs" />
+    <Compile Include="DAL\ProductDAL_EF.cs" />
+    <Compile Include="DAL\ReportDAL.cs" />
     <Compile Include="DAL\SessionDAL.cs" />
+    <Compile Include="DAL\StaffDAL.cs" />
     <Compile Include="Form1.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -62,11 +86,41 @@
     <Compile Include="frmAddEditComputer.Designer.cs">
       <DependentUpon>frmAddEditComputer.cs</DependentUpon>
     </Compile>
+    <Compile Include="frmAddEditCustomer.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmAddEditCustomer.Designer.cs">
+      <DependentUpon>frmAddEditCustomer.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmAddEditProduct.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmAddEditProduct.Designer.cs">
+      <DependentUpon>frmAddEditProduct.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmAddEditStaff.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmAddEditStaff.Designer.cs">
+      <DependentUpon>frmAddEditStaff.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmAddMaintenance.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmAddMaintenance.Designer.cs">
+      <DependentUpon>frmAddMaintenance.cs</DependentUpon>
+    </Compile>
     <Compile Include="frmCloseSession.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="frmCloseSession.Designer.cs">
       <DependentUpon>frmCloseSession.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmCompleteMaintenace.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmCompleteMaintenace.Designer.cs">
+      <DependentUpon>frmCompleteMaintenace.cs</DependentUpon>
     </Compile>
     <Compile Include="frmComputers.cs">
       <SubType>Form</SubType>
@@ -74,11 +128,29 @@
     <Compile Include="frmComputers.Designer.cs">
       <DependentUpon>frmComputers.cs</DependentUpon>
     </Compile>
+    <Compile Include="frmCustomerHome.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmCustomerHome.Designer.cs">
+      <DependentUpon>frmCustomerHome.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmCustomers.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmCustomers.Designer.cs">
+      <DependentUpon>frmCustomers.cs</DependentUpon>
+    </Compile>
     <Compile Include="frmMain.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="frmMain.Designer.cs">
       <DependentUpon>frmMain.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmMaintenance.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmMaintenance.Designer.cs">
+      <DependentUpon>frmMaintenance.cs</DependentUpon>
     </Compile>
     <Compile Include="frmOpenSession.cs">
       <SubType>Form</SubType>
@@ -86,11 +158,59 @@
     <Compile Include="frmOpenSession.Designer.cs">
       <DependentUpon>frmOpenSession.cs</DependentUpon>
     </Compile>
+    <Compile Include="frmOrderFood.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmOrderFood.Designer.cs">
+      <DependentUpon>frmOrderFood.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmProducts.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmProducts.Designer.cs">
+      <DependentUpon>frmProducts.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmReport.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmReport.Designer.cs">
+      <DependentUpon>frmReport.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmShiftManagement.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmShiftManagement.Designer.cs">
+      <DependentUpon>frmShiftManagement.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmStaff.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmStaff.Designer.cs">
+      <DependentUpon>frmStaff.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmTopUp.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmTopUp.Designer.cs">
+      <DependentUpon>frmTopUp.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Interfaces\IComputersDAL.cs" />
+    <Compile Include="Interfaces\ICustomerDAL.cs" />
+    <Compile Include="Interfaces\IProductDAL.cs" />
     <Compile Include="Models\Computer.cs" />
+    <Compile Include="Models\Customer.cs" />
+    <Compile Include="Models\MaintenanceModel.cs" />
+    <Compile Include="Models\Order.cs" />
+    <Compile Include="Models\OrderDetail.cs" />
+    <Compile Include="Models\Product.cs" />
     <Compile Include="Models\Session.cs" />
+    <Compile Include="Models\StaffModel.cs" />
+    <Compile Include="Models\TopUpTransaction.cs" />
     <Compile Include="Models\User.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Utils\ImageHelper.cs" />
+    <Compile Include="Utils\PasswordHelper.cs" />
     <Compile Include="Utils\SessionManager.cs" />
     <Compile Include="Utils\UserDAL.cs" />
     <EmbeddedResource Include="Form1.resx">
@@ -99,17 +219,59 @@
     <EmbeddedResource Include="frmAddEditComputer.resx">
       <DependentUpon>frmAddEditComputer.cs</DependentUpon>
     </EmbeddedResource>
+    <EmbeddedResource Include="frmAddEditCustomer.resx">
+      <DependentUpon>frmAddEditCustomer.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmAddEditProduct.resx">
+      <DependentUpon>frmAddEditProduct.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmAddEditStaff.resx">
+      <DependentUpon>frmAddEditStaff.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmAddMaintenance.resx">
+      <DependentUpon>frmAddMaintenance.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="frmCloseSession.resx">
       <DependentUpon>frmCloseSession.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmCompleteMaintenace.resx">
+      <DependentUpon>frmCompleteMaintenace.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="frmComputers.resx">
       <DependentUpon>frmComputers.cs</DependentUpon>
     </EmbeddedResource>
+    <EmbeddedResource Include="frmCustomerHome.resx">
+      <DependentUpon>frmCustomerHome.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmCustomers.resx">
+      <DependentUpon>frmCustomers.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="frmMain.resx">
       <DependentUpon>frmMain.cs</DependentUpon>
     </EmbeddedResource>
+    <EmbeddedResource Include="frmMaintenance.resx">
+      <DependentUpon>frmMaintenance.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="frmOpenSession.resx">
       <DependentUpon>frmOpenSession.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmOrderFood.resx">
+      <DependentUpon>frmOrderFood.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmProducts.resx">
+      <DependentUpon>frmProducts.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmReport.resx">
+      <DependentUpon>frmReport.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmShiftManagement.resx">
+      <DependentUpon>frmShiftManagement.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmStaff.resx">
+      <DependentUpon>frmStaff.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmTopUp.resx">
+      <DependentUpon>frmTopUp.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
@@ -121,6 +283,7 @@
       <DependentUpon>Resources.resx</DependentUpon>
       <DesignTime>True</DesignTime>
     </Compile>
+    <None Include="packages.config" />
     <None Include="Properties\Settings.settings">
       <Generator>SettingsSingleFileGenerator</Generator>
       <LastGenOutput>Settings.Designer.cs</LastGenOutput>
@@ -136,24 +299,19 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Resources\image_2026-03-15_132856808-1.png.png" />
-  </ItemGroup>
-  <ItemGroup>
     <None Include="Resources\Film Tuning GIF by Club do Auto.gif" />
-  </ItemGroup>
-  <ItemGroup>
-    <Folder Include="BLL\" />
-  </ItemGroup>
-  <ItemGroup>
     <None Include="Resources\backgroundprj.jpg" />
-  </ItemGroup>
-  <ItemGroup>
     <None Include="Resources\icons8-login-50.png" />
-  </ItemGroup>
-  <ItemGroup>
     <None Include="Resources\icons8-password-48.png" />
-  </ItemGroup>
-  <ItemGroup>
     <None Include="Resources\bgr2.gif" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
+    <PropertyGroup>
+      <ErrorText>This project references NuGet package(s) that are missing on this computer. Use NuGet Package Restore to download them.  For more information, see http://go.microsoft.com/fwlink/?LinkID=322105. The missing file is {0}.</ErrorText>
+    </PropertyGroup>
+    <Error Condition="!Exists('..\packages\EntityFramework.6.5.1\build\EntityFramework.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\EntityFramework.6.5.1\build\EntityFramework.props'))" />
+    <Error Condition="!Exists('..\packages\EntityFramework.6.5.1\build\EntityFramework.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\EntityFramework.6.5.1\build\EntityFramework.targets'))" />
+  </Target>
+  <Import Project="..\packages\EntityFramework.6.5.1\build\EntityFramework.targets" Condition="Exists('..\packages\EntityFramework.6.5.1\build\EntityFramework.targets')" />
 </Project>

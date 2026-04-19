@@ -14,5 +14,7 @@ namespace CyberStationManagement.Models
         public bool IsLocked { get; set; }
         public int FailedLoginCount { get; set; }
         public DateTime? LastLoginAt { get; set; }
+        public string PasswordHash { get; set; }
+        public DateTime CreatedAt { get; set; }
     }
 }

@@ -1,19 +1,29 @@
-﻿using System.Windows.Forms;
+﻿using BLL;
+using CyberStationManagement.BLL;
 using CyberStationManagement.DAL;
 using CyberStationManagement.Models;
+using System;
+using System.Windows.Forms;
 
 namespace CyberStationManagement.Forms
 {
     public partial class frmAddEditComputer : Form
     {
         private readonly Computer _pc;
+        private readonly ComputerBLL _computerBLL;
 
-        public frmAddEditComputer(Computer pc)
+        public frmAddEditComputer(ComputerBLL bll, Computer pc = null)
         {
             InitializeComponent();
+            _computerBLL = bll;
             _pc = pc;
 
-            cboArea.Items.AddRange(new object[] { "VIP", "Gaming", "Thuong" });
+            // ✅ 7 khu vực khớp đúng với CHK_Computers_Area trong DB
+            cboArea.Items.Clear();
+            cboArea.Items.AddRange(new object[]
+            {
+                "VIP", "Gaming", "Thuong", "Pro", "Standard", "Basic", "Cabin"
+            });
             cboArea.SelectedIndex = 0;
 
             if (_pc != null)
@@ -31,10 +41,36 @@ namespace CyberStationManagement.Forms
             else
             {
                 this.Text = "Thêm máy tính mới";
+                // Auto-generate mã máy theo khu vực
+                UpdateAutoCode();
+                cboArea.SelectedIndexChanged += (s, e) => UpdateAutoCode();
             }
         }
 
-        private void btnSave_Click(object sender, System.EventArgs e)
+        /// <summary>
+        /// Tự động tạo mã máy theo pattern: [KhuVuc]-[STT]
+        /// Ví dụ: VIP-04, Gaming-02, Pro-01
+        /// </summary>
+        private void UpdateAutoCode()
+        {
+            try
+            {
+                string area = cboArea.Text;
+                if (string.IsNullOrEmpty(area)) return;
+
+                // Đếm số máy cùng khu vực đang có
+                var all = _computerBLL.GetAllComputers();
+                int cnt = 0;
+                foreach (var c in all)
+                    if (c.AreaName.Equals(area, StringComparison.OrdinalIgnoreCase)) cnt++;
+
+                string prefix = area.Length >= 3 ? area.Substring(0, 3).ToUpper() : area.ToUpper();
+                txtCode.Text = $"PC-{prefix}-{(cnt + 1):D2}";
+            }
+            catch { /* không quan trọng nếu lỗi */ }
+        }
+
+        private void btnSave_Click(object sender, EventArgs e)
         {
             if (string.IsNullOrWhiteSpace(txtCode.Text) ||
                 string.IsNullOrWhiteSpace(txtPrice.Text))
@@ -44,11 +80,11 @@ namespace CyberStationManagement.Forms
                 return;
             }
 
-            decimal price;
-            if (!decimal.TryParse(txtPrice.Text, out price) || price <= 0)
+            if (!decimal.TryParse(txtPrice.Text.Replace(",", "").Replace(".", ""),
+                    out decimal price) || price <= 0)
             {
-                MessageBox.Show("Giá/giờ không hợp lệ!", "Lỗi",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Giá/giờ không hợp lệ!",
+                    "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
 
@@ -65,38 +101,30 @@ namespace CyberStationManagement.Forms
             };
 
             bool ok = _pc == null
-                ? ComputerDAL.Add(computer)
-                : ComputerDAL.Update(computer);
+                ? _computerBLL.AddComputer(computer)
+                : _computerBLL.UpdateComputer(computer);
 
             if (ok)
             {
-                MessageBox.Show(_pc == null ? "Thêm máy thành công!"
-                                            : "Cập nhật thành công!",
+                MessageBox.Show(_pc == null ? "Thêm máy thành công!" : "Cập nhật thành công!",
                     "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 this.DialogResult = DialogResult.OK;
                 this.Close();
             }
             else
             {
-                MessageBox.Show("Có lỗi xảy ra, vui lòng thử lại!", "Lỗi",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Có lỗi xảy ra, vui lòng thử lại!",
+                    "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
-        private void btnCancel_Click(object sender, System.EventArgs e)
+        private void btnCancel_Click(object sender, EventArgs e)
         {
             this.DialogResult = DialogResult.Cancel;
             this.Close();
         }
 
-        private void frmAddEditComputer_Load(object sender, System.EventArgs e)
-        {
-
-        }
-
-        private void label1_Click(object sender, System.EventArgs e)
-        {
-
-        }
+        private void frmAddEditComputer_Load(object sender, EventArgs e) { }
+        private void label1_Click(object sender, EventArgs e) { }
     }
 }

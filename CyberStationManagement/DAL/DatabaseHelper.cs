@@ -1,8 +1,16 @@
-﻿using System;
+﻿// ============================================================
+// FIX: DatabaseHelper.cs
+// Vấn đề: GetConnection() trả về connection chưa Open.
+// CustomerDAL dùng pattern: using (var conn = GetConnection())
+//                            using (var cmd = new SqlCommand(sql, conn))
+//                            using (var dr = cmd.ExecuteReader())  <-- LỖI: conn chưa open
+//
+// Giải pháp: Sửa GetConnection() tự động Open connection trước khi trả về.
+// ============================================================
+using System;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
-
 
 namespace CyberStationManagement.DAL
 {
@@ -11,9 +19,15 @@ namespace CyberStationManagement.DAL
         private static readonly string _connStr =
             ConfigurationManager.ConnectionStrings["CyberDB"].ConnectionString;
 
+        /// <summary>
+        /// Trả về SqlConnection đã được Open sẵn.
+        /// Caller chịu trách nhiệm Dispose (dùng using).
+        /// </summary>
         public static SqlConnection GetConnection()
         {
-            return new SqlConnection(_connStr);
+            var conn = new SqlConnection(_connStr);
+            conn.Open();   // ← FIX: tự mở connection
+            return conn;
         }
 
         // Trả về DataTable — dùng cho SELECT nhiều dòng
@@ -23,7 +37,6 @@ namespace CyberStationManagement.DAL
             using (var cmd = new SqlCommand(sql, conn))
             {
                 if (prms != null) cmd.Parameters.AddRange(prms);
-                conn.Open();
                 var dt = new DataTable();
                 new SqlDataAdapter(cmd).Fill(dt);
                 return dt;
@@ -37,7 +50,6 @@ namespace CyberStationManagement.DAL
             using (var cmd = new SqlCommand(sql, conn))
             {
                 if (prms != null) cmd.Parameters.AddRange(prms);
-                conn.Open();
                 return cmd.ExecuteNonQuery();
             }
         }
@@ -49,7 +61,6 @@ namespace CyberStationManagement.DAL
             using (var cmd = new SqlCommand(sql, conn))
             {
                 if (prms != null) cmd.Parameters.AddRange(prms);
-                conn.Open();
                 return cmd.ExecuteScalar();
             }
         }

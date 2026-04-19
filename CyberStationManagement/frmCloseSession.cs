@@ -1,9 +1,11 @@
-﻿using System;
-using System.Data.SqlClient;
-using System.Windows.Forms;
+﻿using BLL;
+using CyberStationManagement.BLL;
 using CyberStationManagement.DAL;
 using CyberStationManagement.Models;
 using CyberStationManagement.Utils;
+using System;
+using System.Data.SqlClient;
+using System.Windows.Forms;
 
 namespace CyberStationManagement.Forms
 {
@@ -14,7 +16,10 @@ namespace CyberStationManagement.Forms
         private System.Windows.Forms.Timer _ticker;
         private decimal _total = 0;
 
-        // ✅ Constructor PHẢI có tham số Computer pc
+        private readonly ComputerBLL _computerBLL = new ComputerBLL(new ComputerDAL());
+        private readonly CustomerBLL _customerBLL = new CustomerBLL(new CustomerDAL());
+        private readonly SessionDAL _sessionDAL = new SessionDAL();
+
         public frmCloseSession(Computer pc)
         {
             InitializeComponent();
@@ -29,7 +34,7 @@ namespace CyberStationManagement.Forms
 
         private void LoadSession()
         {
-            var sessions = SessionDAL.GetActiveSessions();
+            var sessions = _sessionDAL.GetActiveSessions();
             foreach (var s in sessions)
             {
                 if (s.ComputerID == _pc.ComputerID)
@@ -47,8 +52,7 @@ namespace CyberStationManagement.Forms
                 return;
             }
 
-            lblComputer.Text = string.Format("{0}  ·  {1}",
-                _pc.ComputerCode, _pc.AreaName);
+            lblComputer.Text = $"{_pc.ComputerCode}  ·  {_pc.AreaName}";
             lblCustomer.Text = string.IsNullOrEmpty(_session.CustomerName)
                 ? "Khách vãng lai" : _session.CustomerName;
 
@@ -68,12 +72,14 @@ namespace CyberStationManagement.Forms
             if (_session == null) return;
             var dur = DateTime.Now - _session.StartTime;
             lblTimer.Text = dur.ToString(@"h\:mm\:ss");
+
             decimal compFee = _session.CurrentAmount;
-            decimal foodFee = SessionDAL.GetFoodTotal(_session.SessionID);
+            decimal foodFee = _sessionDAL.GetFoodTotal(_session.SessionID);
+
             _total = compFee + foodFee;
-            lblComputerFee.Text = string.Format("{0:N0}đ", compFee);
-            lblFoodFee.Text = string.Format("{0:N0}đ", foodFee);
-            lblTotal.Text = string.Format("{0:N0}đ", _total);
+            lblComputerFee.Text = $"{compFee:N0}đ";
+            lblFoodFee.Text = $"{foodFee:N0}đ";
+            lblTotal.Text = $"{_total:N0}đ";
         }
 
         private void Pay(string method)
@@ -82,58 +88,55 @@ namespace CyberStationManagement.Forms
 
             if (method == "Balance" && _session.CustomerID.HasValue)
             {
-                var dt = DatabaseHelper.ExecuteQuery(
-                    "SELECT Balance FROM Customers WHERE CustomerID = @id",
-                    new[] { new SqlParameter("@id", _session.CustomerID.Value) });
-
-                decimal balance = (decimal)dt.Rows[0]["Balance"];
-                if (balance < _total)
+                var customer = _customerBLL.GetCustomerByID(_session.CustomerID.Value);
+                if (customer == null || customer.Balance < _total)
                 {
                     MessageBox.Show(
-                        string.Format("Số dư không đủ!\nSố dư: {0:N0}đ\nCần: {1:N0}đ",
-                            balance, _total),
+                        $"Số dư không đủ!\nSố dư: {customer?.Balance ?? 0:N0}đ\nCần: {_total:N0}đ",
                         "Không đủ tiền", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     _ticker.Start();
                     return;
                 }
-
-                DatabaseHelper.ExecuteNonQuery(
-                    @"UPDATE Customers SET Balance = Balance - @amt,
-                      TotalSpent = TotalSpent + @amt WHERE CustomerID = @id",
-                    new SqlParameter[] {
-                        new SqlParameter("@amt", _total),
-                        new SqlParameter("@id",  _session.CustomerID.Value)
-                    });
+                _customerBLL.DeductBalance(_session.CustomerID.Value, _total);
             }
 
-            SessionDAL.CloseSession(_session.SessionID, _total, method);
-            ComputerDAL.UpdateStatus(_pc.ComputerID, "Available");
+            _sessionDAL.CloseSession(_session.SessionID, _total, method);
+            _computerBLL.UpdateComputerStatus(_pc.ComputerID, "Available");
 
-            decimal food = SessionDAL.GetFoodTotal(_session.SessionID);
-            DatabaseHelper.ExecuteNonQuery(
-                @"INSERT INTO Invoices
-                  (InvoiceCode,SessionID,CustomerID,StaffID,
-                   ComputerFee,FoodFee,TotalAmount,FinalAmount,
-                   PaymentMethod,IsPaid,InvoiceTime)
-                  VALUES(@code,@sid,@cid,@stf,
-                         @cf,@ff,@tot,@tot,@pay,1,GETDATE())",
-                new SqlParameter[] {
-                    new SqlParameter("@code", "HD"+DateTime.Now.ToString("yyyyMMddHHmmss")),
-                    new SqlParameter("@sid",  _session.SessionID),
-                    new SqlParameter("@cid",  _session.CustomerID.HasValue
-                        ? (object)_session.CustomerID.Value : DBNull.Value),
-                    new SqlParameter("@stf",  SessionManager.CurrentUser != null
-                        ? (object)SessionManager.CurrentUser.UserID : DBNull.Value),
-                    new SqlParameter("@cf",   _session.CurrentAmount),
-                    new SqlParameter("@ff",   food),
-                    new SqlParameter("@tot",  _total),
-                    new SqlParameter("@pay",  method)
-                });
+            decimal food = _sessionDAL.GetFoodTotal(_session.SessionID);
+            CreateInvoice(_session, food, method);
 
-            MessageBox.Show(string.Format("Thanh toán thành công!\nTổng: {0:N0}đ", _total),
+            MessageBox.Show($"Thanh toán thành công!\nTổng: {_total:N0}đ",
                 "Hoàn tất", MessageBoxButtons.OK, MessageBoxIcon.Information);
             this.DialogResult = DialogResult.OK;
             this.Close();
+        }
+
+        private void CreateInvoice(Session s, decimal foodFee, string method)
+        {
+            // ✅ FIX: Invoices.StaffID là FK → Staff (không phải Users)
+            // Admin/Customer không có record trong Staff → truyền DBNull.Value
+            DatabaseHelper.ExecuteNonQuery(
+                @"INSERT INTO Invoices
+                    (InvoiceCode, SessionID, CustomerID, StaffID,
+                     ComputerFee, FoodFee, TotalAmount, FinalAmount,
+                     PaymentMethod, IsPaid, InvoiceTime)
+                  VALUES
+                    (@code, @sid, @cid, NULL,
+                     @cf, @ff, @tot, @tot,
+                     @pay, 1, GETDATE())",
+                new SqlParameter[]
+                {
+                    new SqlParameter("@code", "HD" + DateTime.Now.ToString("yyyyMMddHHmmss")),
+                    new SqlParameter("@sid",  s.SessionID),
+                    new SqlParameter("@cid",  s.CustomerID.HasValue
+                                              ? (object)s.CustomerID.Value
+                                              : System.DBNull.Value),
+                    new SqlParameter("@cf",   s.CurrentAmount),
+                    new SqlParameter("@ff",   foodFee),
+                    new SqlParameter("@tot",  _total),
+                    new SqlParameter("@pay",  method)
+                });
         }
 
         private void btnCash_Click(object sender, EventArgs e) => Pay("Cash");

@@ -1,9 +1,10 @@
-﻿using System;
-using System.Data.SqlClient;
-using System.Windows.Forms;
+﻿using BLL;
+using CyberStationManagement.BLL;
 using CyberStationManagement.DAL;
 using CyberStationManagement.Models;
 using CyberStationManagement.Utils;
+using System;
+using System.Windows.Forms;
 
 namespace CyberStationManagement.Forms
 {
@@ -11,6 +12,10 @@ namespace CyberStationManagement.Forms
     {
         private readonly Computer _pc;
         private int? _customerId = null;
+
+        private readonly ComputerBLL _computerBLL = new ComputerBLL(new ComputerDAL());
+        private readonly CustomerBLL _customerBLL = new CustomerBLL(new CustomerDAL());
+        private readonly SessionDAL _sessionDAL = new SessionDAL();
 
         public frmOpenSession(Computer pc)
         {
@@ -23,52 +28,40 @@ namespace CyberStationManagement.Forms
             lblComputerInfo.Text = string.Format(
                 "{0}  ·  Khu {1}  ·  Giá: {2:N0}đ/giờ",
                 _pc.ComputerCode, _pc.AreaName, _pc.PricePerHour);
-
             lblCustomerName.Text = "";
-            lblBalance.Text      = "";
+            lblBalance.Text = "";
         }
 
         private void btnFind_Click(object sender, EventArgs e)
         {
             string code = txtCustomerCode.Text.Trim().ToUpper();
-
             if (string.IsNullOrEmpty(code))
             {
-                lblCustomerName.Text      = "";
-                lblBalance.Text           = "";
-                _customerId               = null;
+                lblCustomerName.Text = "";
+                lblBalance.Text = "";
+                _customerId = null;
                 return;
             }
 
-            var dt = DatabaseHelper.ExecuteQuery(
-                @"SELECT c.CustomerID, u.FullName, c.Balance, c.MembershipLevel
-                  FROM Customers c
-                  JOIN Users u ON c.UserID = u.UserID
-                  WHERE c.CustomerCode = @code",
-                new[] { new SqlParameter("@code", code) });
-
-            if (dt.Rows.Count == 0)
+            var customer = _customerBLL.GetCustomerByCode(code);
+            if (customer == null)
             {
-                lblCustomerName.Text      = "Không tìm thấy khách hàng!";
+                lblCustomerName.Text = "Không tìm thấy khách hàng!";
                 lblCustomerName.ForeColor = System.Drawing.Color.Red;
-                lblBalance.Text           = "";
-                _customerId               = null;
+                lblBalance.Text = "";
+                _customerId = null;
                 return;
             }
 
-            var r = dt.Rows[0];
-            _customerId               = (int)r["CustomerID"];
-            lblCustomerName.Text      = string.Format("{0}  [{1}]",
-                r["FullName"], r["MembershipLevel"]);
+            _customerId = customer.CustomerID;
+            lblCustomerName.Text = $"{customer.FullName}  [{customer.MembershipLevel}]";
             lblCustomerName.ForeColor = System.Drawing.Color.Green;
-            lblBalance.Text           = string.Format("Số dư: {0:N0}đ",
-                (decimal)r["Balance"]);
+            lblBalance.Text = $"Số dư: {customer.Balance:N0}đ";
         }
 
         private void txtCustomerCode_KeyDown(object sender, KeyEventArgs e)
         {
-            if (e.KeyCode == Keys.Enter)
-                btnFind_Click(sender, e);
+            if (e.KeyCode == Keys.Enter) btnFind_Click(sender, e);
         }
 
         private void btnConfirm_Click(object sender, EventArgs e)
@@ -80,20 +73,31 @@ namespace CyberStationManagement.Forms
                 return;
             }
 
-            int staffId = SessionManager.CurrentUser.UserID;
+            // ✅ FIX BUG: Luôn truyền NULL cho StaffID
+            // Sessions.StaffID là FK → Staff, không phải FK → Users
+            // Admin đăng nhập có UserID=1 nhưng không có record trong bảng Staff
+            // => truyền NULL thay vì UserID để tránh FK_Sessions_Staff violation
+            int? staffId = null;
 
-            int sessionId = SessionDAL.OpenSession(
-                _pc.ComputerID, _customerId, staffId, _pc.PricePerHour);
+            try
+            {
+                int sessionId = _sessionDAL.OpenSession(
+                    _pc.ComputerID, _customerId, staffId, _pc.PricePerHour);
 
-            ComputerDAL.UpdateStatus(_pc.ComputerID, "InUse");
+                _computerBLL.UpdateComputerStatus(_pc.ComputerID, "InUse");
 
-            MessageBox.Show(
-                string.Format("Mở phiên thành công!\nMáy: {0}\nMã phiên: #{1}",
-                    _pc.ComputerCode, sessionId),
-                "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(
+                    $"Mở phiên thành công!\nMáy: {_pc.ComputerCode}\nMã phiên: #{sessionId}",
+                    "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-            this.DialogResult = DialogResult.OK;
-            this.Close();
+                this.DialogResult = DialogResult.OK;
+                this.Close();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Lỗi khi mở máy: " + ex.Message,
+                    "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void btnCancel_Click(object sender, EventArgs e)
